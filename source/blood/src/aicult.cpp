@@ -107,7 +107,10 @@ static void TommySeqCallback(int, int nXSprite)
     dx += Random3((5-gGameOptions.nDifficulty)*1000);
     dy += Random3((5-gGameOptions.nDifficulty)*1000);
     dz += Random3((5-gGameOptions.nDifficulty)*500);
-    actFireVector(pSprite, 0, 0, dx, dy, dz, kVectorBullet);
+    if (actEnemyUseBulletProjectile(pSprite, pXSprite, &dx, &dy, true)) // optional enemy bullet projectiles
+        actFireBulletProjectile(pSprite, 0, 0, dx, dy, dz, kMissileBullet);
+    else
+        actFireVector(pSprite, 0, 0, dx, dy, dz, kVectorBullet);
     sfxPlay3DSound(pSprite, 4001, -1, 0);
 }
 
@@ -140,12 +143,16 @@ static void ShotSeqCallback(int, int nXSprite)
     dx += Random2((5-gGameOptions.nDifficulty)*1000-500);
     dy += Random2((5-gGameOptions.nDifficulty)*1000-500);
     dz += Random2((5-gGameOptions.nDifficulty)*500);
+    const bool bProjectile = actEnemyUseBulletProjectile(pSprite, pXSprite, &dx, &dy, true); // optional enemy bullet projectiles
     for (int i = 0; i < 8; i++)
     {
         int r1 = Random3(500);
         int r2 = Random3(1000);
         int r3 = Random3(1000);
-        actFireVector(pSprite, 0, 0, dx+r3, dy+r2, dz+r1, kVectorShell);
+        if (bProjectile)
+            actFireBulletProjectile(pSprite, 0, 0, dx+r3, dy+r2, dz+r1, kMissileShell);
+        else
+            actFireVector(pSprite, 0, 0, dx+r3, dy+r2, dz+r1, kVectorShell);
     }
     if (Chance(0x8000))
         sfxPlay3DSound(pSprite, 1001, -1, 0);
