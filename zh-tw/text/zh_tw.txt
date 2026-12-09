@@ -38,6 +38,11 @@ EXTRA CRISPY = 焦脆
 CUSTOM = 自訂
 USER MAP = 自訂地圖
 
+# ---- 存檔／讀檔 ----
+# 只影響畫面顯示；程式判斷空欄位時仍比對英文原文，不影響存讀檔
+<Empty> = 〈空〉
+DIFFICULTY: %s = 難度: %s
+
 # ---- 選項 ----
 GAME SETUP = 遊戲設定
 DISPLAY SETUP = 顯示設定
