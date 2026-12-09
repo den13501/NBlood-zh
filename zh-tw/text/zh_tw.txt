@@ -71,7 +71,11 @@ OFF = 關
 # 章節名稱（BLOOD.INI / CRYPTIC.INI）
 # ======================================================================
 The Way of All Flesh = 血肉之道
-Even Death May Die = 死亡終將死去
+# 洛夫克拉夫特《無名之城》名句 "...with strange aeons even death may die"，
+# 沿用克蘇魯中文圈常見譯法「即便死亡亦會消逝」
+Even Death May Die = 死亡亦會消逝
+# 海明威小說（台灣常見書名《戰地春夢》），arms 雙關「手臂」，呼應《鬼玩人2》
+# 用這本書壓住斷手的橋段；中文難保留雙關，採字面通順的書名
 Farewell to Arms = 永別了，武器
 Dead Reckoning = 死亡清算
 BloodBath = 血洗戰場
@@ -123,7 +127,8 @@ The Pit of Cerberus = 地獄犬之坑
 Catacombs = 地下墓穴
 
 # ---- 第四章 死亡清算 ----
-Butchery Loves Company = 屠宰愛作伴
+# 改自諺語 Misery loves company（同病相憐），中文同樣改一個字
+Butchery Loves Company = 同屠相憐
 Breeding Grounds = 孳生地
 Charnel House = 藏骸所
 # 整關以《十三號星期五》為藍本；「水晶湖」即該片台灣通用譯名
@@ -181,8 +186,10 @@ Deadly Inspirations = 致命靈感
 # ======================================================================
 I LIVE AGAIN! = 我……又活過來了！
 Slurp, slurp . . . = 咕嚕、咕嚕……
-OUT! OUT! DAMN SPOT! = 去！去！該死的血跡！
+# E1M1 沾血的洗手台；《馬克白》馬克白夫人台詞，採朱生豪譯本
+OUT! OUT! DAMN SPOT! = 去，該死的血跡！去吧！
 They'll need more of these. = 他們會需要更多這玩意兒。
+# E1M1《龍族戰神》主角的空墳旁；愛倫坡〈烏鴉〉中烏鴉的名句，雙關烏鴉
 Nevermore . . . = 永不復焉……
 Open for Business. = 開門營業。
 Hit the switch to end the level. = 按下開關結束這一關。
@@ -197,6 +204,7 @@ Internal engine heat rising! = 引擎內部溫度上升中！
 Internal engine heat critical! = 引擎內部溫度已達臨界！
 This doesn't open from this side. = 從這一側打不開。
 You're going to the secret level! = 你要前往祕密關卡了！
+# E1M4 黑暗嘉年華的攤位遊戲；丘比娃娃（Kewpie doll）是美國嘉年華常見獎品
 Congrats! You win a cupie doll! = 恭喜！你贏得一隻丘比娃娃！
 I can't believe you found this! = 真不敢相信你找到這裡了！
 Here, you can have it all. = 來，全部都給你。
