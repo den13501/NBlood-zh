@@ -73,6 +73,247 @@ TOGGLE = 切換
 ON = 開
 OFF = 關
 
+# ---- 遊戲設定 ----
+SHOW PLAYER NAMES: = 顯示玩家名稱:
+SHOW WEAPONS: = 顯示武器:
+SPRITE = 平面圖
+VOXEL = 立體像素
+SLOPE TILTING: = 斜坡視角傾斜:
+VIEW BOBBING: = 視角上下晃動:
+VIEW SWAYING: = 視角左右搖擺:
+AUTO AIM: = 自動瞄準:
+NEVER = 永不
+ALWAYS = 總是
+HITSCAN ONLY = 僅瞬發武器
+PITCHFORK ONLY = 僅草叉
+AUTO RUN: = 自動奔跑:
+EQUIP PICKUPS: = 撿到武器時換上:
+IF NEW = 新武器才換
+BY RATING = 依武器強弱
+V1.0x WEAPONS BALANCE: = 1.0版武器平衡:
+STRICT VANILLA MODE: = 嚴格原版模式:
+
+# ---- 顯示設定 ----
+COLOR CORRECTION = 色彩校正
+VIDEO MODE = 顯示模式
+DETAIL: = 細節:
+VOXELS: = 立體像素:
+CROSSHAIR: = 準星:
+CENTER HORIZON LINE: = 地平線置中:
+LEVEL STATS: = 關卡統計:
+AUTOMAP ONLY = 僅地圖畫面
+POWERUP DURATION: = 道具剩餘時間:
+MAP TITLE: = 關卡名稱:
+MESSAGES: = 訊息:
+WIDESCREEN: = 寬螢幕:
+FOV: = 視野角度:
+# Polymost 是繪圖引擎名稱；標題用大字型，英文混在中間大小不一，改意譯
+POLYMOST SETUP = 進階繪圖設定
+
+# ---- 顯示模式（F7 VIDEO MODE）----
+RESOLUTION: = 解析度:
+RENDERER: = 繪圖引擎:
+CLASSIC = 經典
+FULLSCREEN: = 全螢幕:
+VSYNC: = 垂直同步:
+ADAPTIVE = 自適應
+FRAMERATE LIMIT: = 幀數上限:
+APPLY CHANGES = 套用變更
+
+# ---- 色彩校正 ----
+GAMMA: = 伽瑪值:
+CONTRAST: = 對比:
+SATURATION: = 飽和度:
+VISIBILITY: = 能見度:
+RESET TO DEFAULTS = 恢復預設值
+
+# ---- Polymost 設定 ----
+TEXTURE MODE: = 貼圖模式:
+FILTERED = 平滑
+ANISOTROPY: = 異向性過濾:
+MAX = 最大
+NONE = 無
+TRUE COLOR TEXTURES: = 全彩貼圖:
+GL TEXTURE QUALITY: = GL 貼圖品質:
+FULL = 完整
+HALF = 一半
+# BARF＝嘔吐，原文開玩笑說畫質爛到想吐
+BARF = 爛到想吐
+PRE-LOAD MAP TEXTURES: = 預先載入地圖貼圖:
+ON-DISK TEXTURE CACHE: = 磁碟貼圖快取:
+COMPRESSED = 壓縮
+DETAIL TEXTURES: = 細節貼圖:
+GLOW TEXTURES: = 發光貼圖:
+3D MODELS: = 3D 模型:
+DELIRIUM EFFECT BLUR: = 神智不清模糊效果:
+Y-SHEARING: = Y 軸錯切視角:
+
+# ---- 音效設定 ----
+SOUND: = 音效:
+MUSIC: = 音樂:
+3D AUDIO: = 3D 音效:
+SOUND VOLUME: = 音效音量:
+MUSIC VOLUME: = 音樂音量:
+SAMPLE RATE: = 取樣率:
+VOICES: = 同時發聲數:
+REDBOOK AUDIO: = CD 音軌:
+MIDI DRIVER: = MIDI 驅動:
+SYSTEM MIDI = 系統 MIDI
+.SF2 SYNTH = SF2 合成器
+SF2 BANK = SF2 音色庫
+SELECT SF2 BANK = 選擇 SF2 音色庫
+SOUNDS = 音效
+3D SOUND: = 3D 音效:
+CD AUDIO: = CD 音軌:
+
+# ---- 玩家設定 ----
+PLAYER NAME: = 玩家名稱:
+
+# ---- 鍵盤設定 ----
+Key Turn Speed: = 鍵盤轉向速度:
+Key Turn Acceleration: = 鍵盤轉向加速:
+ON RUNNING = 奔跑時
+ALWAYS ON = 一律開啟
+Configure Keys... = 設定按鍵…
+Reset Keys (default)... = 按鍵恢復預設…
+Reset Keys (classic)... = 按鍵恢復經典配置…
+KEY SETUP = 按鍵設定
+Mouse Sensitivity: = 滑鼠靈敏度:
+Invert Mouse Aim: = 滑鼠上下反轉:
+
+# ---- 搖桿設定 ----
+JOYSTICK SETUP = 搖桿設定
+JOYSTICK AXES = 搖桿類比軸
+JOYSTICK MISC = 搖桿其他設定
+CENTER VIEW ON DROP: = 放開時視角置中:
+RUMBLE CONTROLLER: = 手把震動:
+-None- = -無-
+Turning = 轉向
+Strafing = 平移
+Moving = 前後移動
+Look Up/Down = 上下看
+
+# ---- 按鍵設定：功能名稱（_functio.h 的 gamefunctions，底線換成空白）----
+Move Forward = 前進
+Move Backward = 後退
+Turn Left = 左轉
+Turn Right = 右轉
+Turn Around = 向後轉
+Strafe = 平移（按住）
+Strafe Left = 向左平移
+Strafe Right = 向右平移
+Jump = 跳躍
+Crouch = 蹲下
+Crouch Toggle = 切換蹲下
+Run = 奔跑
+AutoRun = 自動奔跑
+Open = 開門／使用
+Weapon Fire = 開火
+Weapon Special Fire = 特殊攻擊
+Aim Up = 向上瞄準
+Aim Down = 向下瞄準
+Aim Center = 瞄準置中
+Look Up = 抬頭
+Look Down = 低頭
+Tilt Left = 向左傾斜
+Tilt Right = 向右傾斜
+Weapon 1 = 武器1
+Weapon 2 = 武器2
+Weapon 3 = 武器3
+Weapon 4 = 武器4
+Weapon 5 = 武器5
+Weapon 6 = 武器6
+Weapon 7 = 武器7
+Weapon 8 = 武器8
+Weapon 9 = 武器9
+Weapon 10 = 武器10
+Inventory Use = 使用道具
+Inventory Left = 上一個道具
+Inventory Right = 下一個道具
+Map Toggle = 切換地圖
+Map Follow Mode = 地圖跟隨模式
+Shrink Screen = 縮小畫面
+Enlarge Screen = 放大畫面
+Send Message = 傳送訊息
+See Coop View = 隊友視角
+See Chase View = 第三人稱視角
+Mouse Aiming = 滑鼠瞄準
+Toggle Crosshair = 切換準星
+Next Weapon = 下一把武器
+Previous Weapon = 上一把武器
+Last Weapon = 前一把武器
+Holster Weapon = 收起武器
+Show Opponents Weapon = 顯示對手武器
+BeastVision = 野獸視覺
+CrystalBall = 水晶球
+JumpBoots = 跳躍靴
+MedKit = 醫生包
+ProximityBombs = 感應炸藥
+RemoteBombs = 遙控炸藥
+Show Console = 主控台
+Quick Save = 快速存檔
+Quick Load = 快速讀檔
+# 按鍵衝突提示：第一個 %s 是按鍵名稱，第二個是功能名稱
+%s already set to %s = %s 已指派給「%s」
+
+# ---- 自訂難度 ----
+ENEMIES QUANTITY: = 敵人數量:
+ENEMIES HEALTH: = 敵人血量:
+ENEMIES DIFFICULTY: = 敵人強度:
+PLAYER DAMAGE SCALE: = 玩家受傷倍率:
+START GAME = 開始遊戲
+
+# ---- 訊息設定（舊版選單）----
+MESSAGES = 訊息
+MESSAGE COUNT: = 訊息數量:
+MESSAGE TIME: = 訊息停留時間:
+LARGE FONT: = 大字型:
+INCOMING: = 收到的訊息:
+SELF PICKUP: = 自己撿取:
+OTHER PICKUP: = 他人撿取:
+RESPAWN: = 重生:
+CONTROLS = 操作
+CONTROLS... = 操作…
+VIDEO MODE... = 顯示模式…
+PARENTAL LOCK = 家長鎖
+LOCK: = 上鎖:
+SET PASSWORD: = 設定密碼:
+
+# ---- 多人遊戲 ----
+HOST A GAME = 建立遊戲
+JOIN A GAME = 加入遊戲
+PLAYER NUMBER: = 玩家人數:
+NETWORK PORT: = 連接埠:
+NETWORK ADDRESS: = 網路位址:
+GAME: = 模式:
+EPISODE: = 章節:
+LEVEL: = 關卡:
+DIFFICULTY: = 難度:
+MONSTERS: = 怪物:
+WEAPONS: = 武器:
+ITEMS: = 物品:
+FRIENDLY FIRE: = 友軍傷害:
+PLAYER KEYS: = 玩家鑰匙:
+LOST ON DEATH = 死亡時遺失
+KEPT ON RESPAWN = 重生後保留
+SHARED = 全隊共用
+Cooperative = 合作
+Teams = 團隊
+Bring 'em on = 放馬過來
+Respawn = 重生
+Do not Respawn = 不重生
+Are Permanent = 永久存在
+Respawn with Markers = 重生並標示
+At Random Locations = 隨機位置
+Close to Weapons = 靠近武器
+Away from Enemies = 遠離敵人
+
+# ---- 其他 ----
+LOADING... = 載入中…
+Do you really want to quit? = 確定要離開遊戲嗎？
+RESTART GAME = 重新開始
+Do you really want to restart game? = 確定要重新開始嗎？
+
 
 # ======================================================================
 # 章節名稱（BLOOD.INI / CRYPTIC.INI）

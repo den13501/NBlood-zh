@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "gamemenu.h"
 #include "globals.h"
 #include "gui.h"
+#include "i18n.h"
 #include "inifile.h"
 #include "levels.h"
 #include "loadsave.h"
@@ -1259,17 +1260,36 @@ void CGameMenuItemKeyList::CheckKeyConflict(void)
 }
 
 extern uint8_t KeyboardKeys[NUMGAMEFUNCTIONS][2];
+// zh-TW: Chinese glyphs are as tall as the font's line height, so rows get a
+// few extra pixels and fewer rows are shown in the same screen area.
+static int KeyListRowHeight(int nFont)
+{
+    int height;
+    gMenuTextMgr.GetFontInfo(nFont, NULL, NULL, &height);
+    return i18nActive() ? height + 3 : height;
+}
+
+static int KeyListVisibleRows(int nFont, int nRows)
+{
+    int height;
+    gMenuTextMgr.GetFontInfo(nFont, NULL, NULL, &height);
+    return ClipLow(nRows * height / KeyListRowHeight(nFont), 1);
+}
+
 void CGameMenuItemKeyList::Draw(void)
 {
     char buffer[40], buffer2[40];
     int width, height;
     int shade;
-    gMenuTextMgr.GetFontInfo(m_nFont, NULL, NULL, &height);
+    height = KeyListRowHeight(m_nFont);
+    const int nVisRows = KeyListVisibleRows(m_nFont, nRows);
+    if (nTopDelta > nVisRows-1) // language switched while the list was scrolled
+        nTopDelta = nVisRows-1;
     int y = m_nY;
     int k = nFocus - nTopDelta;
     int nNewFocus = nFocus;
     bool bClick = false;
-    for (int i = 0; i < nRows; i++, y += height, k++)
+    for (int i = 0; i < nVisRows; i++, y += height, k++)
     {
         char key1, key2;
         key1 = KeyboardKeys[k][0];
@@ -1414,7 +1434,7 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
             return false;
         }
         nFocus++;
-        if (nTopDelta+1 < nRows)
+        if (nTopDelta+1 < KeyListVisibleRows(m_nFont, nRows))
             nTopDelta++;
         return false;
     case kMenuEventTop:
@@ -1443,14 +1463,14 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
             pMenu->FocusNextItem();
             return false;
         }
-        if (nTopDelta+1 >= nRows)
+        if (nTopDelta+1 >= KeyListVisibleRows(m_nFont, nRows))
         {
             nFocus += 16;
             if (nFocus >= nGameFuncs)
                 nFocus = nGameFuncs-1;
             return false;
         }
-        while (nTopDelta+1 < nRows)
+        while (nTopDelta+1 < KeyListVisibleRows(m_nFont, nRows))
         {
             nFocus++;
             nTopDelta++;
@@ -1483,10 +1503,10 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
         }
         return false;
     case kMenuEventScrollDown:
-        if (nFocus-nTopDelta+nRows < nGameFuncs)
+        if (nFocus-nTopDelta+KeyListVisibleRows(m_nFont, nRows) < nGameFuncs)
         {
             nTopDelta--;
-            if (nTopDelta+1 < nRows)
+            if (nTopDelta+1 < KeyListVisibleRows(m_nFont, nRows))
             {
                 nFocus++;
                 nTopDelta++;

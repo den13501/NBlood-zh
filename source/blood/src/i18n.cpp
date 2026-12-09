@@ -384,6 +384,11 @@ static const char *i18nApplyPattern(const I18NPATTERN *pPattern, const char *pSt
     return pOut;
 }
 
+bool i18nActive(void)
+{
+    return gLanguage == 1 && (i18nStringCount > 0 || i18nPatternCount > 0);
+}
+
 const char *i18nTranslate(const char *pString)
 {
     if (gLanguage != 1 || (i18nStringCount == 0 && i18nPatternCount == 0) || !pString)

@@ -33,6 +33,9 @@ extern int32_t gLanguage; // cvar cl_language: 0 = English, 1 = Traditional Chin
 
 void i18nInit(void);
 
+// True when translated text is being drawn (Chinese selected and table loaded).
+bool i18nActive(void);
+
 // Returns the translation of pString for the current language, or pString.
 const char *i18nTranslate(const char *pString);
 
