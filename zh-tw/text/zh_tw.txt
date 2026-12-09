@@ -1,0 +1,52 @@
+# NBlood 繁體中文翻譯表
+#
+# 格式：英文原文 = 中文譯文
+# - 左邊比對時不分大小寫、會去掉前後空白，必須與遊戲原文整句相同。
+# - 右邊可混用英文、數字與半形標點（會用遊戲原本的字型畫），中文字用 Cubic 11 像素字型畫。
+# - 以 # 開頭的行是註解。
+# - 改完後執行 zh-tw/tools/build_zh.py 重新產生字圖（新增了沒用過的中文字時一定要跑）。
+
+# ---- 主選單 ----
+NEW GAME = 新遊戲
+MULTIPLAYER = 多人遊戲
+OPTIONS = 選項
+LOAD GAME = 讀取進度
+SAVE GAME = 儲存進度
+HELP = 說明
+CREDITS = 製作群
+END GAME = 結束本局
+QUIT = 離開遊戲
+
+# ---- 選項 ----
+GAME SETUP = 遊戲設定
+DISPLAY SETUP = 顯示設定
+SOUND SETUP = 音效設定
+PLAYER SETUP = 玩家設定
+CONTROL SETUP = 操作設定
+OLD MENU = 舊版選單
+
+# ---- 操作設定 ----
+KEYBOARD SETUP = 鍵盤設定
+MOUSE SETUP = 滑鼠設定
+JOYSTICK BUTTONS SETUP = 搖桿按鍵設定
+JOYSTICK AXES SETUP = 搖桿類比軸設定
+JOYSTICK MISC SETUP = 搖桿其他設定
+
+# ---- 滑鼠設定 ----
+BUTTON ASSIGNMENT = 按鍵配置
+SENSITIVITY: = 靈敏度:
+INVERT AIMING: = 反轉上下視角:
+AIMING TYPE: = 瞄準鍵模式:
+VERTICAL AIMING: = 上下視角:
+HORIZ SENS: = 水平靈敏度:
+VERT SENS: = 垂直靈敏度:
+HOLD = 按住
+TOGGLE = 切換
+ON = 開
+OFF = 關
+
+# ---- 關卡訊息（BLOOD.INI，第一關 Cradle to Grave） ----
+Cradle to Grave = 從搖籃到墳墓
+I LIVE AGAIN! = 我……又活過來了！
+Hit the switch to end the level. = 按下開關結束這一關。
+It is sealed shut. = 被封死了，打不開。

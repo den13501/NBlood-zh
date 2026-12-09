@@ -782,6 +782,7 @@ blood_game_objs := \
 	gib.cpp \
 	globals.cpp \
 	gui.cpp \
+	i18n.cpp \
 	inifile.cpp \
 	iob.cpp \
 	levels.cpp \

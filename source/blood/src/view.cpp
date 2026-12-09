@@ -43,6 +43,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "gameutil.h"
 #include "globals.h"
 #include "gfx.h"
+#include "i18n.h"
 #include "levels.h"
 #include "loadsave.h"
 #include "map2d.h"
@@ -265,15 +266,17 @@ void viewGetFontInfo(int id, const char *unk1, int *pXSize, int *pYSize)
     }
     else
     {
-        int width = -pFont->space;
-        for (const char *pBuf = unk1; *pBuf != 0; pBuf++)
+        unk1 = i18nTranslate(unk1);
+        int width = -pFont->space<<16;
+        for (const char *pBuf = unk1; *pBuf != 0;)
         {
-            int tile = ((*pBuf-32)&127)+pFont->tile;
+            int yoff, scale;
+            int tile = i18nNextTile(id, &pBuf, &yoff, &scale);
             if (tilesiz[tile].x != 0 && tilesiz[tile].y != 0)
-                width += tilesiz[tile].x+pFont->space;
+                width += tilesiz[tile].x*scale+(pFont->space<<16);
         }
         if (pXSize)
-            *pXSize = width;
+            *pXSize = (width+65535)>>16;
         if (pYSize)
             *pYSize = pFont->ySize;
     }
@@ -1111,37 +1114,41 @@ void viewDrawText(int nFont, const char *pString, int x, int y, int nShade, int 
     if (nFont < 0 || nFont >= kFontNum || !pString) return;
     FONT *pFont = &gFont[nFont];
 
+    pString = i18nTranslate(pString);
     y += pFont->yoff;
 
+    // x is kept in 16.16 so scaled Chinese glyphs can have fractional widths;
+    // for plain ASCII text the result is identical to the original code.
+    int xf = x<<16;
     if (position)
     {
         const char *s = pString;
-        int width = -pFont->space;
+        int width = -pFont->space<<16;
         while (*s)
         {
-            int nTile = ((*s-' ')&127)+pFont->tile;
+            int yoff, scale;
+            int nTile = i18nNextTile(nFont, &s, &yoff, &scale);
             if (tilesiz[nTile].x && tilesiz[nTile].y)
-                width += tilesiz[nTile].x+pFont->space;
-            s++;
+                width += tilesiz[nTile].x*scale+(pFont->space<<16);
         }
         if (position == 1)
-            width >>= 1;
-        x -= width;
+            width = (width>>17)<<16;
+        xf -= width;
     }
     const char *s = pString;
     while (*s)
     {
-        int nTile = ((*s-' ')&127) + pFont->tile;
+        int yoff, scale;
+        int nTile = i18nNextTile(nFont, &s, &yoff, &scale);
         if (tilesiz[nTile].x && tilesiz[nTile].y)
         {
             if (shadow)
             {
-                rotatesprite_fs_alpha((x+1)<<16, (y+1)<<16, 65536, 0, nTile, 127, nPalette, 26|nStat, alpha);
+                rotatesprite_fs_alpha(xf+65536, ((y+1)<<16)+yoff, scale, 0, nTile, 127, nPalette, 26|nStat, alpha);
             }
-            rotatesprite_fs_alpha(x<<16, y<<16, 65536, 0, nTile, nShade, nPalette, 26|nStat, alpha);
-            x += tilesiz[nTile].x+pFont->space;
+            rotatesprite_fs_alpha(xf, (y<<16)+yoff, scale, 0, nTile, nShade, nPalette, 26|nStat, alpha);
+            xf += tilesiz[nTile].x*scale+(pFont->space<<16);
         }
-        s++;
     }
 }
 
@@ -2055,6 +2062,7 @@ void viewInit(void)
     FontSet(2, 4288, 1);
     FontSet(3, 4384, 1);
     FontSet(4, 4480, 0);
+    i18nInit();
 
     DICTNODE *hLens = gSysRes.Lookup("LENS", "DAT");
     dassert(hLens != NULL);

@@ -36,6 +36,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "demo.h"
 #include "gamemenu.h"
 #include "globals.h"
+#include "i18n.h"
 #include "levels.h"
 #include "menu.h"
 #include "messages.h"
@@ -960,6 +961,7 @@ int32_t registerosdcommands(void)
         { "cl_autoaim", "enable/disable weapon autoaim", (void *)&gAutoAim, CVAR_INT|CVAR_MULTI, 0, 3 },
 //        { "cl_automsg", "enable/disable automatically sending messages to all players", (void *)&ud.automsg, CVAR_BOOL, 0, 1 },
         { "cl_autorun", "enable/disable autorun", (void *)&gAutoRun, CVAR_BOOL, 0, 1 },
+        { "cl_language", "UI language: 0 = English, 1 = Traditional Chinese (needs zh_tw.txt/zh_tw.fnt)", (void *)&gLanguage, CVAR_INT, 0, 1 },
 //
 //        { "cl_autosave", "enable/disable autosaves", (void *) &ud.autosave, CVAR_BOOL, 0, 1 },
 //        { "cl_autosavedeletion", "enable/disable automatic deletion of autosaves", (void *) &ud.autosavedeletion, CVAR_BOOL, 0, 1 },
