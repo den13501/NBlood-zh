@@ -82,6 +82,12 @@ Cryptic BloodBath = 墓穴血洗戰場
 
 # ======================================================================
 # 關卡名稱
+#
+# 譯名原則：
+#   A. 關卡內容確實在致敬某作品 → 用台灣通用的片名／書名
+#   B. 只是英文文字遊戲、與內容無關 → 意譯，保留語氣
+#   C. 一般描述 → 直譯
+# 出處依據寫在該條上方的註解；未註明者目前視為 B 或 C，待查證。
 # ======================================================================
 
 # ---- 第一章 血肉之道 ----
@@ -98,7 +104,8 @@ House of Horrors = 恐怖之屋
 Shipwrecked = 船難
 The Lumber Mill = 伐木場
 Rest for the Wicked = 惡人安息處
-The Overlooked Hotel = 被遺忘的飯店
+# 整關以電影《鬼店》（The Shining）為藍本：飯店、樹籬迷宮、凍僵的 "Heeere's Johnny"
+The Overlooked Hotel = 鬼店
 The Haunting = 鬼影幢幢
 The Cold Rush = 冰封淘金潮
 Bowels of the Earth = 地底深處
@@ -119,11 +126,13 @@ Catacombs = 地下墓穴
 Butchery Loves Company = 屠宰愛作伴
 Breeding Grounds = 孳生地
 Charnel House = 藏骸所
+# 整關以《十三號星期五》為藍本；「水晶湖」即該片台灣通用譯名
 Crystal Lake = 水晶湖
 Fire and Brimstone = 硫磺烈焰
 The Ganglion Depths = 神經節深淵
 In the Flesh = 血肉之軀
 The Hall of the Epiphany = 頓悟大廳
+# 整關以《活人生吃》（Dawn of the Dead，殭屍困守購物中心）為藍本；片名與場景連結弱，採直譯
 Mall of the Dead = 死人購物中心
 
 # ---- 血洗戰場（多人對戰地圖） ----
