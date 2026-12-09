@@ -631,3 +631,15 @@ Kevorkian approves. = 「死亡醫生」凱沃基安表示贊同。
 You're fired! = 你被「炒」了！
 Ahhh...those were the days. = 啊……那些美好的舊時光。
 Flame retardant! = 阻燃劑！
+
+# ======================================================================
+# 遊戲設定：敵人子彈投射物（移植自 NotBlood，feat/enemy-projectiles）
+# ======================================================================
+# HITSCAN = 原版：開槍當下就判定命中，躲不掉。其餘選項讓子彈有飛行時間。
+ENEMY BULLETS: = 敵人子彈：
+HITSCAN = 瞬間命中（原版）
+SLOW = 慢速
+NORMAL = 普通
+FAST = 快速
+VERY FAST = 極快
+LUDICROUS = 光速

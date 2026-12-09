@@ -396,6 +396,11 @@ enum {
     kMissileLifeLeechAltNormal = 316,
     kMissileLifeLeechAltSmall = 317,
     kMissileMax = 318,
+    // Enemy bullet projectiles (optional, based on NotBlood). They sit past
+    // kMissileMax so maps, modern types and missile tables keep their range.
+    kMissileShell = 318,
+    kMissileBullet = 319,
+    kMissileMaxExtended = 320,
 
     // things
     kThingBase = 400,

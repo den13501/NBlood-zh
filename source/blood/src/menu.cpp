@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "compat.h"
 #include "mmulti.h"
 #include "common_game.h"
+#include "actor.h"
 #include "fx_man.h"
 #include "music.h"
 #include "blood.h"
@@ -455,6 +456,16 @@ void SetLevelStats(CGameMenuItemZCycle *);
 void SetPowerupDuration(CGameMenuItemZBool *);
 void SetShowMapTitle(CGameMenuItemZBool*);
 void SetWeaponSwitch(CGameMenuItemZCycle *pItem);
+void SetEnemyBullets(CGameMenuItemZCycle *pItem);
+
+const char *pzEnemyBulletStrings[] = {
+    "HITSCAN",
+    "SLOW",
+    "NORMAL",
+    "FAST",
+    "VERY FAST",
+    "LUDICROUS"
+};
 
 CGameMenuItemTitle itemOptionsGameTitle("GAME SETUP", 1, 160, 20, 2038);
 
@@ -471,6 +482,7 @@ CGameMenuItemZCycle itemOptionsGameWeaponSwitch("EQUIP PICKUPS:", 3, 66, 130, 18
 ///////////////
 CGameMenuItemZBool itemOptionsGameBoolWeaponsV10X("V1.0x WEAPONS BALANCE:", 3, 66, 140, 180, gWeaponsV10x, SetWeaponsV10X, NULL, NULL);
 CGameMenuItemZBool itemOptionsGameBoolVanillaMode("STRICT VANILLA MODE:", 3, 66, 150, 180, gVanilla, SetVanillaMode, NULL, NULL);
+CGameMenuItemZCycle itemOptionsGameEnemyBullets("ENEMY BULLETS:", 3, 66, 160, 180, 0, SetEnemyBullets, pzEnemyBulletStrings, ARRAY_SSIZE(pzEnemyBulletStrings), 0);
 ///////////////////
 
 CGameMenuItemTitle itemOptionsDisplayTitle("DISPLAY SETUP", 1, 160, 20, 2038);
@@ -1287,6 +1299,7 @@ void SetupOptionsMenu(void)
     //////////////////////
     menuOptionsGame.Add(&itemOptionsGameBoolWeaponsV10X, false);
     menuOptionsGame.Add(&itemOptionsGameBoolVanillaMode, false);
+    menuOptionsGame.Add(&itemOptionsGameEnemyBullets, false);
     /////////////////////
 
     //menuOptionsGame.Add(&itemOptionsGameChainParentalLock, false);
@@ -1303,6 +1316,7 @@ void SetupOptionsMenu(void)
     ///////
     itemOptionsGameBoolWeaponsV10X.at20 = gWeaponsV10x;
     itemOptionsGameBoolVanillaMode.at20 = gVanilla;
+    itemOptionsGameEnemyBullets.m_nFocus = ClipRange(gEnemyBulletProjectiles, 0, kEnemyBulletsMax-1);
     ///////
 
     menuOptionsDisplay.Add(&itemOptionsDisplayTitle, false);
@@ -1740,6 +1754,11 @@ void SetVanillaMode(CGameMenuItemZBool* pItem)
     }
     else
         viewSetMessage("Vanilla mode is disabled for multiplayer");
+}
+
+void SetEnemyBullets(CGameMenuItemZCycle *pItem)
+{
+    gEnemyBulletProjectiles = ClipRange(pItem->m_nFocus, 0, kEnemyBulletsMax-1);
 }
 ////
 

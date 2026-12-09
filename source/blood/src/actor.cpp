@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "mmulti.h"
 #include "common.h"
 #include "common_game.h"
+#include "colmatch.h"
 
 #include "actor.h"
 #include "ai.h"
@@ -53,6 +54,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "callback.h"
 #include "config.h"
 #include "db.h"
+#include "demo.h"
 #include "endgame.h"
 #include "eventq.h"
 #include "fx.h"
@@ -1682,6 +1684,26 @@ MissileType missileInfo[] = {
         32,
         (char)-128,
         16,
+    },
+    // Enemy shotgun shell projectile (kMissileShell, based on NotBlood)
+    {
+        kBulletProjectileTile, // generated at runtime, see actEnsureBulletProjectileTile()
+        (625)<<12,
+        0,
+        24,
+        24,
+        (char)-128,
+        8,
+    },
+    // Enemy tommy gun bullet projectile (kMissileBullet, based on NotBlood)
+    {
+        kBulletProjectileTile,
+        (625)<<12,
+        0,
+        24,
+        24,
+        (char)-128,
+        8,
     }
 };
 
@@ -4931,6 +4953,8 @@ void MoveDude(spritetype *pSprite)
     }
 }
 
+static void MoveBulletProjectileTick(spritetype *pSprite);
+
 int MoveMissile(spritetype *pSprite)
 {
     int nXSprite = pSprite->extra;
@@ -5522,6 +5546,11 @@ void actProcessSprites(void)
         if (pSprite->flags & 32)
             continue;
         viewBackupSpriteLoc(nSprite, pSprite);
+        if (actIsBulletProjectile(pSprite)) // enemy bullet projectiles have their own movement
+        {
+            MoveBulletProjectileTick(pSprite);
+            continue;
+        }
         int hit = MoveMissile(pSprite);
         if (hit >= 0)
             actImpactMissile(pSprite, hit);
@@ -6179,7 +6208,7 @@ spritetype * actFireThing(spritetype *pSprite, int a2, int a3, int a4, int thing
 spritetype* actFireMissile(spritetype *pSprite, int a2, int a3, int a4, int a5, int a6, int nType)
 {
     
-    dassert(nType >= kMissileBase && nType < kMissileMax);
+    dassert(nType >= kMissileBase && nType < kMissileMaxExtended);
     char v4 = 0;
     int nSprite = pSprite->index;
     MissileType *pMissileInfo = &missileInfo[nType-kMissileBase];
@@ -6228,7 +6257,7 @@ spritetype* actFireMissile(spritetype *pSprite, int a2, int a3, int a4, int a5, 
    
     actBuildMissile(pMissile, nXSprite, nSprite);
     
-    if (v4)
+    if (v4 && nType < kMissileMax) // bullet projectiles resolve their first hit on their first move
     {
         actImpactMissile(pMissile, hit);
         pMissile = NULL;
@@ -6681,6 +6710,482 @@ void actFireVector(spritetype *pShooter, int a2, int a3, int a4, int a5, int a6,
 
     if (pVectorData->surfHit[nSurf].fxSnd >= 0)
         sfxPlay3DSound(x, y, z, pVectorData->surfHit[nSurf].fxSnd, nSector);
+}
+
+//////////////////////////////////////////////////////////////////////////
+// Enemy bullet projectiles
+//
+// Based on NotBlood's "enemy hitscan projectiles" mutator
+// (https://github.com/clipmove/NotBlood, GPL-2.0, by carnivoroussociety;
+// mainly commits 31f7bd31e, aa2f3e138, c7a1512c8, ca495e4aa, 90ab52b87).
+// Rewritten for NBlood:
+// - the option lives in a cvar instead of GAMEOPTIONS, so savegames keep
+//   their layout, and it is only active in single player outside vanilla
+//   mode and demos;
+// - bullets scan along their real velocity (spread included);
+// - the bullet sprite is generated at runtime instead of shipped as art.
+//////////////////////////////////////////////////////////////////////////
+
+int32_t gEnemyBulletProjectiles = kEnemyBulletsHitscan;
+
+int actEnemyBulletMode(void)
+{
+    if (gEnemyBulletProjectiles <= kEnemyBulletsHitscan || gEnemyBulletProjectiles >= kEnemyBulletsMax)
+        return kEnemyBulletsHitscan;
+    if (VanillaMode() || gDemo.at0 || gDemo.at1)
+        return kEnemyBulletsHitscan;
+    if (gGameOptions.nGameType != kGameTypeSinglePlayer || numplayers > 1)
+        return kEnemyBulletsHitscan;
+    return gEnemyBulletProjectiles;
+}
+
+bool actIsBulletProjectile(spritetype *pSprite)
+{
+    return pSprite->type == kMissileShell || pSprite->type == kMissileBullet;
+}
+
+// Bullet distance per game tick, in map units, for the given mode.
+static int BulletProjectileTickSpeed(int nMode)
+{
+    int nSpeed = missileInfo[kMissileBullet - kMissileBase].velocity >> 12;
+    switch (nMode)
+    {
+    case kEnemyBulletsSlow: return nSpeed - (nSpeed >> 2);
+    case kEnemyBulletsFast: return nSpeed + (nSpeed >> 2);
+    case kEnemyBulletsVeryFast: return nSpeed * 2;
+    case kEnemyBulletsLudicrous: return nSpeed * 3;
+    default: return nSpeed;
+    }
+}
+
+void actEnsureBulletProjectileTile(void)
+{
+    const int kSize = 8;
+    if (waloff[kBulletProjectileTile] && tilesiz[kBulletProjectileTile].x == kSize && tilesiz[kBulletProjectileTile].y == kSize)
+        return;
+    uint8_t *pData = (uint8_t *)tileCreate(kBulletProjectileTile, kSize, kSize);
+    if (!pData)
+        return;
+    // small glowing tracer: white-yellow core fading to orange (index 255 is transparent)
+    static const uint8_t kRamp[4][3] = { { 255, 255, 224 }, { 255, 224, 96 }, { 255, 160, 32 }, { 208, 80, 16 } };
+    static const int kRadius2[4] = { 6, 20, 38, 64 }; // squared radius in half pixels
+    int nColor[4];
+    for (int i = 0; i < 4; i++)
+        nColor[i] = paletteGetClosestColorUpToIndex(kRamp[i][0], kRamp[i][1], kRamp[i][2], 254);
+    for (int x = 0; x < kSize; x++)
+    {
+        for (int y = 0; y < kSize; y++)
+        {
+            const int dx = 2 * x + 1 - kSize, dy = 2 * y + 1 - kSize;
+            const int d2 = dx * dx + dy * dy;
+            uint8_t nPixel = 255;
+            for (int i = 0; i < 4; i++)
+            {
+                if (d2 < kRadius2[i])
+                {
+                    nPixel = (uint8_t)nColor[i];
+                    break;
+                }
+            }
+            pData[x * kSize + y] = nPixel;
+        }
+    }
+}
+
+bool actEnemyUseBulletProjectile(spritetype *pSprite, XSPRITE *pXSprite, int *pDx, int *pDy, bool bLeadTarget)
+{
+    const int nMode = actEnemyBulletMode();
+    if (nMode == kEnemyBulletsHitscan)
+        return false;
+    if (!pXSprite || (unsigned)pXSprite->target >= kMaxSprites)
+        return true;
+    spritetype *pTarget = &sprite[pXSprite->target];
+    if (klabs(pSprite->z - pTarget->z) >= 30000) // large height difference: no prediction
+        return true;
+    const int nDist = approxDist(pTarget->x - pSprite->x, pTarget->y - pSprite->y);
+    if (nDist < 1250) // point blank: keep the hitscan shot
+        return false;
+    if (bLeadTarget && gGameOptions.nDifficulty > 2) // well done and above: aim where the target is going
+    {
+        // aim vectors are 1<<14 long; lead = target speed / bullet speed
+        const int nSpeed = BulletProjectileTickSpeed(nMode);
+        *pDx += scale(xvel[pTarget->index], 4, nSpeed);
+        *pDy += scale(yvel[pTarget->index], 4, nSpeed);
+    }
+    return true;
+}
+
+spritetype *actFireBulletProjectile(spritetype *pSprite, int a2, int a3, int a4, int a5, int a6, int nType)
+{
+    dassert(nType == kMissileShell || nType == kMissileBullet);
+    actEnsureBulletProjectileTile();
+    spritetype *pMissile = actFireMissile(pSprite, a2, a3, a4, a5, a6, nType);
+    if (!pMissile)
+        return NULL;
+    const int nMissile = pMissile->index;
+    pMissile->cstat &= ~257; // bullets do not block anything, so they never collide with each other
+    switch (actEnemyBulletMode())
+    {
+    case kEnemyBulletsSlow:
+        xvel[nMissile] -= xvel[nMissile] >> 2;
+        yvel[nMissile] -= yvel[nMissile] >> 2;
+        zvel[nMissile] -= zvel[nMissile] >> 2;
+        break;
+    case kEnemyBulletsFast:
+        xvel[nMissile] += xvel[nMissile] >> 2;
+        yvel[nMissile] += yvel[nMissile] >> 2;
+        zvel[nMissile] += zvel[nMissile] >> 2;
+        break;
+    }
+    pMissile->ang = getangle(xvel[nMissile], yvel[nMissile]); // VectorScan() limits its range along ang
+    return pMissile;
+}
+
+// Same as actFireVector(), but scans from the bullet over nRange and returns
+// true when the bullet hit something (and must be removed).
+static bool BulletProjectileScan(spritetype *pBullet, int nShooter, int a4, int a5, int a6, VECTOR_TYPE vectorType, int nRange)
+{
+    dassert(vectorType >= 0 && vectorType < kVectorMax);
+    VECTORDATA *pVectorData = &gVectorData[vectorType];
+    spritetype *pShooter = nShooter >= 0 ? &sprite[nShooter] : NULL;
+    const int nCauser = nShooter >= 0 ? nShooter : kCauserGame;
+    vec3_t sourcePos;
+    int hit = VectorScanROR(pBullet, 0, 0, a4, a5, a6, nRange, 1, &sourcePos);
+    if (hit < 0 || approxDist(gHitInfo.hitx-sourcePos.x, gHitInfo.hity-sourcePos.y) >= nRange)
+        return false;
+    if (hit == 3)
+    {
+        int nSprite = gHitInfo.hitsprite;
+        dassert(nSprite >= 0 && nSprite < kMaxSprites);
+        spritetype *pSprite = &sprite[nSprite];
+        if (pShooter && !gGameOptions.bFriendlyFire && IsTargetTeammate(pShooter, pSprite))
+            return true;
+        if (IsPlayerSprite(pSprite) && powerupCheck(&gPlayer[pSprite->type-kDudePlayer1], kPwUpReflectShots))
+        {
+            const int nBullet = pBullet->index; // return to sender
+            xvel[nBullet] = -xvel[nBullet];
+            yvel[nBullet] = -yvel[nBullet];
+            zvel[nBullet] = -zvel[nBullet];
+            pBullet->ang = (pBullet->ang + 1024) & 2047;
+            actPropagateSpriteOwner(pBullet, pSprite);
+            return false;
+        }
+    }
+    int x = gHitInfo.hitx-mulscale14(a4, 16);
+    int y = gHitInfo.hity-mulscale14(a5, 16);
+    int z = gHitInfo.hitz-mulscale14(a6, 256);
+    short nSector = gHitInfo.hitsect;
+    char nSurf = kSurfNone;
+    switch (hit)
+    {
+    case 1:
+    {
+        int nSector = gHitInfo.hitsect;
+        if (sector[nSector].ceilingstat&1)
+            nSurf = kSurfNone;
+        else
+            nSurf = surfType[sector[nSector].ceilingpicnum];
+        break;
+    }
+    case 2:
+    {
+        int nSector = gHitInfo.hitsect;
+        if (sector[nSector].floorstat&1)
+            nSurf = kSurfNone;
+        else
+            nSurf = surfType[sector[nSector].floorpicnum];
+        break;
+    }
+    case 0:
+    {
+        int nWall = gHitInfo.hitwall;
+        dassert(nWall >= 0 && nWall < kMaxWalls);
+        nSurf = surfType[wall[nWall].picnum];
+        if (actCanSplatWall(nWall))
+        {
+            int nSurf = surfType[wall[nWall].picnum];
+            dassert(nSurf < kSurfMax);
+            if (pVectorData->surfHit[nSurf].fx1 >= 0)
+            {
+                spritetype *pFX = gFX.fxSpawn(pVectorData->surfHit[nSurf].fx1, nSector, x, y, z);
+                if (pFX)
+                {
+                    pFX->ang = (GetWallAngle(nWall)+512)&2047;
+                    pFX->cstat |= 16;
+                }
+            }
+        }
+        break;
+    }
+    case 4:
+    {
+        int nWall = gHitInfo.hitwall;
+        dassert(nWall >= 0 && nWall < kMaxWalls);
+        nSurf = surfType[wall[nWall].overpicnum];
+        int nXWall = wall[nWall].extra;
+        if (nXWall > 0)
+        {
+            XWALL *pXWall = &xwall[nXWall];
+            if (pXWall->triggerVector)
+                trTriggerWall(nWall, pXWall, kCmdWallImpact, nCauser);
+        }
+        break;
+    }
+    case 3:
+    {
+        int nSprite = gHitInfo.hitsprite;
+        nSurf = surfType[sprite[nSprite].picnum];
+        dassert(nSprite >= 0 && nSprite < kMaxSprites);
+        spritetype *pSprite = &sprite[nSprite];
+        x -= mulscale14(a4, 112);
+        y -= mulscale14(a5, 112);
+        z -= mulscale14(a6, 112<<4);
+        int shift = 4;
+        if (vectorType == kVectorTine && !IsPlayerSprite(pSprite))
+            shift = 3;
+        actDamageSprite(nShooter, pSprite, pVectorData->dmgType, pVectorData->dmg<<shift);
+        int nXSprite = pSprite->extra;
+        if (nXSprite > 0)
+        {
+            XSPRITE *pXSprite = &xsprite[nXSprite];
+            if (pXSprite->Vector)
+                trTriggerSprite(nSprite, pXSprite, kCmdSpriteImpact, nCauser);
+        }
+        if (pSprite->statnum == kStatThing)
+        {
+            if (pSprite->type >= kThingBase && pSprite->type < kThingMax)
+            {
+                int t = thingInfo[pSprite->type - kThingBase].mass;
+                if (t > 0 && pVectorData->impulse)
+                {
+                    int t2 = divscale8(pVectorData->impulse, t);
+                    xvel[nSprite] += mulscale16(a4, t2);
+                    yvel[nSprite] += mulscale16(a5, t2);
+                    zvel[nSprite] += mulscale16(a6, t2);
+                }
+                if (pVectorData->burnTime)
+                {
+                    XSPRITE* pXSprite = &xsprite[nXSprite];
+                    if (!pXSprite->burnTime)
+                        evPost(nSprite, 3, 0, kCallbackFXFlameLick);
+                    actBurnSprite(actSpriteIdToOwnerId(nShooter), pXSprite, pVectorData->burnTime);
+                }
+            }
+        }
+        if (pSprite->statnum == kStatDude)
+        {
+            #ifdef NOONE_EXTENSIONS
+            int t = (IsCustomDude(pSprite)) ? cdudeGet(pSprite->index)->mass : getDudeInfo(pSprite->type)->mass;
+            #else
+            int t = getDudeInfo(pSprite->type)->mass;
+            #endif
+
+            if (t > 0 && pVectorData->impulse)
+            {
+                int t2 = divscale8(pVectorData->impulse, t);
+                xvel[nSprite] += mulscale16(a4, t2);
+                yvel[nSprite] += mulscale16(a5, t2);
+                zvel[nSprite] += mulscale16(a6, t2);
+            }
+            if (pVectorData->burnTime)
+            {
+                XSPRITE *pXSprite = &xsprite[nXSprite];
+                if (!pXSprite->burnTime)
+                    evPost(nSprite, 3, 0, kCallbackFXFlameLick);
+                actBurnSprite(actSpriteIdToOwnerId(nShooter), pXSprite, pVectorData->burnTime);
+            }
+            if (Chance(pVectorData->fxChance))
+            {
+                int t = gVectorData[19].maxDist;
+                a4 += Random3(4000);
+                a5 += Random3(4000);
+                a6 += Random3(4000);
+                if (HitScan(pSprite, gHitInfo.hitz, a4, a5, a6, CLIPMASK1, t) == 0)
+                {
+                    if (approxDist(gHitInfo.hitx-pSprite->x, gHitInfo.hity-pSprite->y) <= t)
+                    {
+                        int nWall = gHitInfo.hitwall;
+                        int nSector = gHitInfo.hitsect;
+                        if (actCanSplatWall(nWall))
+                        {
+                            int x = gHitInfo.hitx - mulscale14(a4, 16);
+                            int y = gHitInfo.hity - mulscale14(a5, 16);
+                            int z = gHitInfo.hitz - mulscale14(a6, 16<<4);
+                            int nSurf = surfType[wall[nWall].picnum];
+                            VECTORDATA *pVectorData = &gVectorData[19];
+                            FX_ID t2 = pVectorData->surfHit[nSurf].fx2;
+                            FX_ID t3 = pVectorData->surfHit[nSurf].fx3;
+                            spritetype *pFX = NULL;
+                            if (t2 > FX_NONE && (t3 == FX_NONE || Chance(0x4000)))
+                                pFX = gFX.fxSpawn(t2, nSector, x, y, z);
+                            else if(t3 > FX_NONE)
+                                pFX = gFX.fxSpawn(t3, nSector, x, y, z);
+                            if (pFX)
+                            {
+                                zvel[pFX->index] = 0x2222;
+                                pFX->ang = (GetWallAngle(nWall)+512)&2047;
+                                pFX->cstat |= 16;
+                            }
+                        }
+                    }
+                }
+            }
+            for (int i = 0; i < pVectorData->bloodSplats; i++)
+                if (Chance(pVectorData->splatChance))
+                    fxSpawnBlood(pSprite, pVectorData->dmg<<4);
+        }
+        #ifdef NOONE_EXTENSIONS
+        // add impulse for sprites from physics list
+        if (gPhysSpritesList.Length() && pVectorData->impulse && xspriRangeIsFine(pSprite->extra))
+        {
+            XSPRITE* pXSprite = &xsprite[pSprite->extra];
+            if (pXSprite->physAttr & kPhysDebrisVector)
+            {
+                int impulse = divscale6(pVectorData->impulse, ClipLow(gSpriteMass[pSprite->extra].mass, 10));
+                xvel[nSprite] += mulscale16(a4, impulse);
+                yvel[nSprite] += mulscale16(a5, impulse);
+                zvel[nSprite] += mulscale16(a6, impulse);
+
+                if (pVectorData->burnTime != 0)
+                {
+                    if (!pXSprite->burnTime)
+                        evPost(nSprite, 3, 0, kCallbackFXFlameLick);
+
+                    actBurnSprite(actSpriteIdToOwnerId(nShooter), pXSprite, pVectorData->burnTime);
+                }
+
+                if (IsThingSprite(pSprite))
+                {
+                    pSprite->statnum = kStatThing; // temporary change statnum property
+                    actDamageSprite(nShooter, pSprite, pVectorData->dmgType, pVectorData->dmg << 4);
+                    pSprite->statnum = kStatDecoration; // return statnum property back
+                }
+            }
+        }
+        #endif
+        break;
+    }
+    }
+    dassert(nSurf < kSurfMax);
+    if (pVectorData->surfHit[nSurf].fx2 >= 0)
+    {
+        spritetype *pFX2 = gFX.fxSpawn(pVectorData->surfHit[nSurf].fx2, nSector, x, y, z);
+#ifdef NOONE_EXTENSIONS
+        if (pFX2 && gModernMap && pShooter) // let the patrol enemies hear surface hit sounds!
+            actPropagateSpriteOwner(pFX2, pShooter);
+#else
+        UNREFERENCED_PARAMETER(pFX2);
+#endif
+    }
+    if (pVectorData->surfHit[nSurf].fx3 >= 0)
+    {
+        spritetype *pFX3 = gFX.fxSpawn(pVectorData->surfHit[nSurf].fx3, nSector, x, y, z);
+#ifdef NOONE_EXTENSIONS
+        if (pFX3 && gModernMap && pShooter)
+            actPropagateSpriteOwner(pFX3, pShooter);
+#else
+        UNREFERENCED_PARAMETER(pFX3);
+#endif
+    }
+    if (pVectorData->surfHit[nSurf].fxSnd >= 0)
+        sfxPlay3DSound(x, y, z, pVectorData->surfHit[nSurf].fxSnd, nSector);
+    return true;
+}
+
+// One movement step. Returns true when the bullet was removed.
+static bool MoveBulletProjectile(spritetype *pSprite)
+{
+    const int nSprite = pSprite->index;
+    int nOwner = actSpriteOwnerToSpriteId(pSprite);
+    spritetype *pOwner = NULL;
+    if (nOwner >= 0 && sprite[nOwner].statnum < kMaxStatus)
+        pOwner = &sprite[nOwner];
+    else
+        nOwner = -1;
+    int bakCstat = 0;
+    if (pOwner) // never hit the shooter
+    {
+        bakCstat = pOwner->cstat;
+        pOwner->cstat &= ~257;
+    }
+    const VECTOR_TYPE nVector = pSprite->type == kMissileShell ? kVectorShell : kVectorBullet;
+    const bool bPlayerOwned = pOwner && IsPlayerSprite(pOwner); // reflected bullets
+    const int nXSector = sector[pSprite->sectnum].extra;
+    const bool bUnderwater = !bPlayerOwned && nXSector > 0 && xsector[nXSector].Underwater;
+
+    // scan 1.5 steps ahead along the real velocity
+    int vx = xvel[nSprite]>>12, vy = yvel[nSprite]>>12, vz = zvel[nSprite]>>8;
+    if (bUnderwater) // bullets travel at half speed under water
+        vx >>= 1, vy >>= 1, vz >>= 1;
+    int nRange = approxDist(vx, vy);
+    nRange = ClipLow(nRange + (nRange>>1), 16);
+    int dx = xvel[nSprite]>>8, dy = yvel[nSprite]>>8, dz = zvel[nSprite]>>8;
+    if (dx == 0 && dy == 0)
+        dx = 1;
+    bool bHit = BulletProjectileScan(pSprite, nOwner, dx, dy, dz, nVector, nRange);
+    if (!bHit)
+    {
+        // velocity may have been reflected by the scan
+        vx = xvel[nSprite]>>12, vy = yvel[nSprite]>>12, vz = zvel[nSprite]>>8;
+        if (bUnderwater)
+            vx >>= 1, vy >>= 1, vz >>= 1;
+        const vec3_t bakPos = pSprite->xyz;
+        int nSector = pSprite->sectnum;
+        pSprite->x += vx;
+        pSprite->y += vy;
+        if (!FindSector(pSprite->x, pSprite->y, pSprite->z, &nSector))
+        {
+            if (!CheckLink(pSprite)) // lost outside the map and not in a ror sector
+                bHit = true;
+        }
+        else if (nSector != pSprite->sectnum && cansee(bakPos.x, bakPos.y, bakPos.z, pSprite->sectnum, pSprite->x, pSprite->y, pSprite->z, nSector))
+        {
+            // (cansee guards against overlapping sectors, e.g. DWE2M8's skull key room)
+            ChangeSpriteSect(nSprite, nSector);
+        }
+    }
+    if (!bHit)
+    {
+        int ceilZ, ceilHit, floorZ, floorHit;
+        GetZRange(pSprite, &ceilZ, &ceilHit, &floorZ, &floorHit, pSprite->clipdist<<2, CLIPMASK0);
+        pSprite->z += vz;
+        int top, bottom;
+        GetSpriteExtents(pSprite, &top, &bottom);
+        if (bottom >= floorZ) // clipped into the floor: resolve the hit right there
+        {
+            pSprite->z = floorZ - 256;
+            BulletProjectileScan(pSprite, nOwner, dx, dy, 0x8000, nVector, 1024);
+            bHit = true;
+        }
+        else if (top <= ceilZ) // clipped into the ceiling
+        {
+            pSprite->z = ceilZ + 256;
+            BulletProjectileScan(pSprite, nOwner, dx, dy, -0x8000, nVector, 1024);
+            bHit = true;
+        }
+        else
+            CheckLink(pSprite);
+    }
+    if (bHit)
+        actPostSprite(nSprite, kStatFree);
+    if (pOwner)
+        pOwner->cstat = bakCstat;
+    return bHit;
+}
+
+static void MoveBulletProjectileTick(spritetype *pSprite)
+{
+    int nMoves = 1; // very fast/ludicrous move in several steps so they do not skip through things
+    switch (actEnemyBulletMode())
+    {
+    case kEnemyBulletsVeryFast: nMoves = 2; break;
+    case kEnemyBulletsLudicrous: nMoves = 3; break;
+    }
+    for (int i = 0; i < nMoves; i++)
+    {
+        if (MoveBulletProjectile(pSprite))
+            break;
+    }
 }
 
 void FireballSeqCallback(int, int nXSprite)

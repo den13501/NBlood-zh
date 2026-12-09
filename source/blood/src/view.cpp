@@ -2992,6 +2992,10 @@ void viewProcessSprites(int32_t cX, int32_t cY, int32_t cZ, int32_t cA, int32_t 
                 case kMissileButcherKnife:
                     viewAddEffect(nTSprite, kViewEffectTrail);
                     break;
+                case kMissileShell:
+                case kMissileBullet:
+                    actEnsureBulletProjectileTile(); // bullets may come from a loaded savegame
+                    break;
                 case kMissileFlareRegular:
                 case kMissileFlareAlt:
                     if (pTSprite->statnum == kStatFlare) {

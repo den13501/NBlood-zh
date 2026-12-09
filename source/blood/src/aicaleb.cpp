@@ -79,12 +79,16 @@ static void SeqAttackCallback(int, int nXSprite)
     dx += Random2(1500);
     dy += Random2(1500);
     dz += Random2(1500);
+    const bool bProjectile = actEnemyUseBulletProjectile(pSprite, &xsprite[nXSprite], &dx, &dy, false); // optional enemy bullet projectiles
     for (int i = 0; i < 2; i++)
     {
         int r1 = Random3(500);
         int r2 = Random3(1000);
         int r3 = Random3(1000);
-        actFireVector(pSprite, 0, 0, dx+r3, dy+r2, dz+r1, kVectorShell);
+        if (bProjectile)
+            actFireBulletProjectile(pSprite, 0, 0, dx+r3, dy+r2, dz+r1, kMissileShell);
+        else
+            actFireVector(pSprite, 0, 0, dx+r3, dy+r2, dz+r1, kVectorShell);
     }
     if (Chance(0x8000))
         sfxPlay3DSound(pSprite, 10000+Random(5), -1, 0);

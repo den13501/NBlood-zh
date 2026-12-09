@@ -278,4 +278,26 @@ void actPostProcess(void);
 void MakeSplash(spritetype *pSprite, XSPRITE *pXSprite);
 void actBuildMissile(spritetype* pMissile, int nXSprite, int nSprite);
 
+// Enemy bullet projectiles (optional, based on NotBlood's "enemy hitscan
+// projectiles" mutator). cvar cl_enemybulletprojectiles: 0 = vanilla hitscan,
+// 1 = slow (75%), 2 = normal, 3 = fast (125%), 4 = very fast (200%),
+// 5 = ludicrous (300%). Only used in single player, outside vanilla mode and
+// demos, so saves, demos and network sync keep the original behavior.
+#define kBulletProjectileTile 25990 // runtime-generated tile, below the zh-TW glyph tiles (26000+)
+enum {
+    kEnemyBulletsHitscan = 0,
+    kEnemyBulletsSlow,
+    kEnemyBulletsNormal,
+    kEnemyBulletsFast,
+    kEnemyBulletsVeryFast,
+    kEnemyBulletsLudicrous,
+    kEnemyBulletsMax
+};
+extern int32_t gEnemyBulletProjectiles;
+int actEnemyBulletMode(void);
+bool actEnemyUseBulletProjectile(spritetype *pSprite, XSPRITE *pXSprite, int *pDx, int *pDy, bool bLeadTarget);
+spritetype *actFireBulletProjectile(spritetype *pSprite, int a2, int a3, int a4, int a5, int a6, int nType);
+bool actIsBulletProjectile(spritetype *pSprite);
+void actEnsureBulletProjectileTile(void);
+
 extern int DudeDifficulty[];
