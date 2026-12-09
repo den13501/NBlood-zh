@@ -1,6 +1,61 @@
 # NBlood / Rednukem / PCExhumed
 Reverse-engineered ports of Build games using EDuke32 engine technology and development principles
 
+> **繁體中文說明**：本 repo 是 NBlood 的非官方 fork，加入繁體中文介面與幾項可選功能，中文說明見下方〈[繁體中文版說明](#繁體中文版說明)〉。
+> This fork adds a Traditional Chinese (zh-TW) UI and a few optional features to NBlood; see the Chinese section below. The original English README follows unchanged.
+
+## 繁體中文版說明
+
+這是 [NBlood](https://github.com/NBlood/NBlood)（以 EDuke32 為基礎的《Blood》移植版）的非官方 fork，工作分支為 `zh-tw`；`master` 保持與官方相同。
+
+### 與官方版的差異
+
+- **繁體中文介面**：主選單、所有設定選單、按鍵功能名稱、關卡名稱、章節、物品與遊戲訊息都已中文化，使用 [Cubic 11（俐方體 11 號）](https://github.com/ACh-K/Cubic-11) 像素字型，風格貼近原作。翻譯在畫字當下才套用，不更動遊戲邏輯，存檔、示範錄影（demo）與多人連線都與官方版相容。實作與翻譯表說明見 [`zh-tw/README.md`](zh-tw/README.md)。
+  - 切換語言：主控台（`~` 鍵）輸入 `cl_language 0`（英文）或 `cl_language 1`（繁體中文，預設）。
+- **敵人子彈投射物（可選，預設關閉）**：參考 [NotBlood](https://github.com/clipmove/NotBlood) 的 mutator 重新實作。開啟後，拿機槍／霰彈槍的邪教徒、Tiny Caleb 與機槍陷阱射出的子彈會變成看得見、有飛行時間的投射物，可以閃躲；原版是開槍當下就判定命中。
+  - 設定：「選項 → 遊戲設定 → 敵人子彈」，或主控台 `cl_enemybulletprojectiles`：0 瞬間命中（原版）、1 慢速、2 普通、3 快速、4 極快、5 光速。
+  - 只在單人遊戲、未開啟「嚴格原版模式」、非錄放 demo 時生效；設定不寫入存檔，舊存檔照常可讀。
+
+### 安裝
+
+如果你已經從 Steam 或 GOG 安裝了數位版《Blood》，不需要額外安裝。否則：
+
+1. 把 NBlood 解壓縮到新資料夾。
+2. 從《Blood》1.21 複製以下檔案到 NBlood 資料夾：
+   * BLOOD.INI
+   * BLOOD.RFF
+   * BLOOD000.DEM ～ BLOOD003.DEM（選用）
+   * CP01.MAP ～ CP09.MAP（選用，資料片 Cryptic Passage）
+   * CPART07.AR_、CPART15.AR_（選用，Cryptic Passage）
+   * CPBB01.MAP ～ CPBB04.MAP（選用，Cryptic Passage）
+   * CPSL.MAP、CRYPTIC.INI、CRYPTIC.SMK、CRYPTIC.WAV（選用，Cryptic Passage）
+   * GUI.RFF
+   * SOUNDS.RFF
+   * SURFACE.DAT
+   * TILES000.ART ～ TILES017.ART
+   * VOXEL.DAT
+3. 中文化：用 `zh-tw/tools/build_zh.py` 產生 `zh_tw.txt` 與 `zh_tw.fnt`（見 [`zh-tw/README.md`](zh-tw/README.md)），和 `nblood.exe` 放在同一個資料夾。
+4. 選用：想用 CD 音軌取代 MIDI 音樂，請準備 FLAC/OGG 錄音，檔名為 `bloodXX.flac` 或 `bloodXX.ogg`（XX 為音軌編號），並在音效設定開啟「CD 音軌」。
+5. 選用：想看過場動畫，且有原版光碟，請把光碟上的 `movie` 資料夾整個複製到 NBlood 資料夾。GOG 版的做法：
+   * 把 `game.ins`（或 `game.inst`）複製一份並命名為 `game.cue`
+   * 用虛擬光碟軟體（例如 `WinCDEmu`）掛載這個 `.cue`
+   * 從掛載的光碟複製 `movie` 資料夾到 NBlood 資料夾
+6. 執行 NBlood。要玩 Cryptic Passage，可在啟動視窗選擇，或加參數 `-ini CRYPTIC.INI`（Linux 必須用參數）。
+
+註：NBlood 的設定檔已改為 `nblood_cvars.cfg`，不再使用 `settings.cfg`；若要沿用舊版設定，請把 `settings.cfg` 改名。
+
+### 從原始碼編譯
+
+與官方相同，請參考 [EDuke32 Wiki](https://wiki.eduke32.com/wiki/Main_Page)，例如 `make blood`。Windows 使用 MinGW-w64（UCRT）時，若連結 libFLAC 出錯，可加 `HAVE_FLAC=0`（只影響外掛的高音質音樂包）。
+
+### 授權
+
+- 程式碼：GPL-2.0，與 NBlood 相同。敵人子彈功能參考自 NotBlood（GPL-2.0），出處註明於提交訊息與原始碼。
+- Cubic 11 字型：SIL Open Font License 1.1，見 `zh-tw/fonts/OFL.txt`。
+- 遊戲本體資料（`.ART`、`.RFF`、`.MAP` 等）有版權，不包含在此 repo，請使用自己合法持有的《Blood》檔案。
+
+---
+
 ## NBlood
 Blood port based on EDuke32.
 
