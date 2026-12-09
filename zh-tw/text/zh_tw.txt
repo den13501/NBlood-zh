@@ -1,10 +1,19 @@
 # NBlood 繁體中文翻譯表
 #
 # 格式：英文原文 = 中文譯文
-# - 左邊比對時不分大小寫、會去掉前後空白，必須與遊戲原文整句相同。
+# - 左邊整句比對，不分大小寫；前後空白會去掉，中間連續空白視為一個。
+# - 左邊可以用 %s 代表會變動的部分（最多 3 個），例如：
+#       Picked up %s = 撿到%s
+#   %s 對到的文字如果本表也有翻譯（例如物品名稱），會自動換成中文。
+#   右邊用 %s 依序填入；要調換順序時用 %1 %2 %3。
 # - 右邊可混用英文、數字與半形標點（會用遊戲原本的字型畫），中文字用 Cubic 11 像素字型畫。
 # - 以 # 開頭的行是註解。
-# - 改完後執行 zh-tw/tools/build_zh.py 重新產生字圖（新增了沒用過的中文字時一定要跑）。
+# - 改完後執行 zh-tw/tools/build_zh.py 重新產生（新增了沒用過的中文字時一定要跑）。
+
+
+# ======================================================================
+# 選單
+# ======================================================================
 
 # ---- 主選單 ----
 NEW GAME = 新遊戲
@@ -16,6 +25,18 @@ HELP = 說明
 CREDITS = 製作群
 END GAME = 結束本局
 QUIT = 離開遊戲
+
+# ---- 開新遊戲：章節與難度 ----
+EPISODES = 章節
+DIFFICULTY = 難度
+# 難度原文是「牛排熟度」的雙關
+STILL KICKING = 活跳跳
+PINK ON THE INSIDE = 五分熟
+LIGHTLY BROILED = 七分熟
+WELL DONE = 全熟
+EXTRA CRISPY = 焦脆
+CUSTOM = 自訂
+USER MAP = 自訂地圖
 
 # ---- 選項 ----
 GAME SETUP = 遊戲設定
@@ -45,8 +66,303 @@ TOGGLE = 切換
 ON = 開
 OFF = 關
 
-# ---- 關卡訊息（BLOOD.INI，第一關 Cradle to Grave） ----
+
+# ======================================================================
+# 章節名稱（BLOOD.INI / CRYPTIC.INI）
+# ======================================================================
+The Way of All Flesh = 血肉之道
+Even Death May Die = 死亡終將死去
+Farewell to Arms = 永別了，武器
+Dead Reckoning = 死亡清算
+BloodBath = 血洗戰場
+Post Mortem = 驗屍
+Cryptic Passage = 墓穴密道
+Cryptic BloodBath = 墓穴血洗戰場
+
+
+# ======================================================================
+# 關卡名稱
+# ======================================================================
+
+# ---- 第一章 血肉之道 ----
 Cradle to Grave = 從搖籃到墳墓
+Wrong Side of the Tracks = 鐵軌的另一側
+Phantom Express = 幽靈特快車
+Dark Carnival = 黑暗嘉年華
+Hallowed Grounds = 聖地
+The Great Temple = 大神殿
+Altar of Stone = 石之祭壇
+House of Horrors = 恐怖之屋
+
+# ---- 第二章 死亡終將死去 ----
+Shipwrecked = 船難
+The Lumber Mill = 伐木場
+Rest for the Wicked = 惡人安息處
+The Overlooked Hotel = 被遺忘的飯店
+The Haunting = 鬼影幢幢
+The Cold Rush = 冰封淘金潮
+Bowels of the Earth = 地底深處
+The Lair of Shial = 蛛后希亞爾之巢
+Thin Ice = 如履薄冰
+
+# ---- 第三章 永別了，武器 ----
+Ghost Town = 鬼城
+The Siege = 圍城
+Raw Sewage = 污水下水道
+The Sick Ward = 病房
+Spare Parts = 備用零件
+Monster Bait = 怪物誘餌
+The Pit of Cerberus = 地獄犬之坑
+Catacombs = 地下墓穴
+
+# ---- 第四章 死亡清算 ----
+Butchery Loves Company = 屠宰愛作伴
+Breeding Grounds = 孳生地
+Charnel House = 藏骸所
+Crystal Lake = 水晶湖
+Fire and Brimstone = 硫磺烈焰
+The Ganglion Depths = 神經節深淵
+In the Flesh = 血肉之軀
+The Hall of the Epiphany = 頓悟大廳
+Mall of the Dead = 死人購物中心
+
+# ---- 血洗戰場（多人對戰地圖） ----
+The Stronghold = 要塞
+Winter Wonderland = 冬季仙境
+Bodies = 屍體
+The Tower = 高塔
+Click! = 喀嚓！
+Twin Fortress = 雙子堡壘
+Midgard = 米德加爾特
+Fun With Heads = 人頭遊戲
+Monolith Building 11 = Monolith 11 號大樓
+Power! = 力量！
+Area 15 = 15 號區域
+
+# ---- 第五章 驗屍（Plasma Pak） ----
+Welcome to Your Life = 歡迎來到你的人生
+They Are Here = 它們來了
+Public Storage = 公共倉庫
+Aqueducts = 引水道
+The Ruined Temple = 神殿廢墟
+Forbidden Rituals = 禁忌儀式
+The Dungeon = 地牢
+Beauty and the Beast = 美女與野獸
+Forgotten Catacombs = 被遺忘的地下墓穴
+
+# ---- 墓穴密道（Cryptic Passage） ----
+Boat Docks = 碼頭
+Old Opera House = 舊歌劇院
+Gothic Library = 哥德式圖書館
+Lost Monastery = 失落的修道院
+Steamboat = 蒸汽船
+Graveyard = 墓園
+Mountain Pass = 山隘
+Abysmal Mine = 深淵礦坑
+Castle = 城堡
+Boggy Creek = 沼澤溪
+Crypt of Despair = 絕望墓穴
+Pits of Blood = 血池
+Unholy Cathedral = 邪惡大教堂
+Deadly Inspirations = 致命靈感
+
+
+# ======================================================================
+# 關卡訊息（BLOOD.INI 的 MessageN）
+# ======================================================================
 I LIVE AGAIN! = 我……又活過來了！
+Slurp, slurp . . . = 咕嚕、咕嚕……
+OUT! OUT! DAMN SPOT! = 去！去！該死的血跡！
+They'll need more of these. = 他們會需要更多這玩意兒。
+Nevermore . . . = 永不復焉……
+Open for Business. = 開門營業。
 Hit the switch to end the level. = 按下開關結束這一關。
 It is sealed shut. = 被封死了，打不開。
+This probably isn't a good idea. = 這大概不是個好主意。
+You really should consider turning back. = 你真的該考慮回頭了。
+Is there a light at the end of the tunnel? = 隧道的盡頭會有光嗎？
+I must stop this train! = 我得讓這列火車停下來！
+Safety clamps are in place. This switch is locked. = 安全夾鉗已扣上，這個開關被鎖住了。
+Safety clamps disabled. = 安全夾鉗已解除。
+Internal engine heat rising! = 引擎內部溫度上升中！
+Internal engine heat critical! = 引擎內部溫度已達臨界！
+This doesn't open from this side. = 從這一側打不開。
+You're going to the secret level! = 你要前往祕密關卡了！
+Congrats! You win a cupie doll! = 恭喜！你贏得一隻丘比娃娃！
+I can't believe you found this! = 真不敢相信你找到這裡了！
+Here, you can have it all. = 來，全部都給你。
+The door is jammed shut. = 門卡死了。
+You hear hedges rustling nearby. = 你聽見附近的樹籬沙沙作響。
+The secret level lies before you. = 祕密關卡就在你眼前。
+Failsafes disabled. = 安全裝置已解除。
+Disable failsafes first. = 請先解除安全裝置。
+Power restored. = 電力已恢復。
+Part one of three in the sequence has been completed. = 三段程序已完成第一段。
+Part two of three in the sequence has been completed. = 三段程序已完成第二段。
+Final part completed. A door has opened. = 最後一段完成，一扇門打開了。
+
+
+# ======================================================================
+# 物品、彈藥、武器名稱（撿到時顯示「撿到〇〇」）
+# ======================================================================
+Picked up %s = 撿到%s
+
+# ---- 鑰匙 ----
+Skull Key = 骷髏鑰匙
+Eye Key = 眼睛鑰匙
+Fire Key = 火焰鑰匙
+Dagger Key = 匕首鑰匙
+Spider Key = 蜘蛛鑰匙
+Moon Key = 月亮鑰匙
+Key 7 = 鑰匙 7
+
+# ---- 補血 ----
+Doctor's Bag = 醫生包
+Medicine Pouch = 藥袋
+Life Essence = 生命精華
+Life Seed = 生命種子
+Red Potion = 紅色藥水
+
+# ---- 道具與強化 ----
+Feather Fall = 羽落術
+Limited Invisibility = 短暫隱形
+INVULNERABILITY = 無敵
+Boots of Jumping = 跳躍靴
+Raven Flight = 渡鴉飛行
+Guns Akimbo = 雙槍
+Diving Suit = 潛水衣
+Gas mask = 防毒面具
+Clone = 分身
+Crystal Ball = 水晶球
+Decoy = 誘餌
+Doppleganger = 替身
+Reflective shots = 反彈射擊
+Beast Vision = 野獸視覺
+ShadowCloak = 暗影斗篷
+Rage shroom = 狂暴蘑菇
+Delirium Shroom = 譫妄蘑菇
+Grow shroom = 巨大化蘑菇
+Shrink shroom = 縮小蘑菇
+Death mask = 死神面具
+Wine Goblet = 酒杯
+Wine Bottle = 酒瓶
+Skull Grail = 骷髏聖杯
+Silver Grail = 銀聖杯
+Tome = 古書
+Black Chest = 黑箱子
+Wooden Chest = 木箱
+Level map = 關卡地圖
+
+# ---- 護甲 ----
+Asbestos Armor = 石棉護甲
+Basic Armor = 基本護甲
+Body Armor = 身體護甲
+Fire Armor = 防火護甲
+Spirit Armor = 靈體護甲
+Super Armor = 超級護甲
+
+# ---- 多人模式 ----
+Blue Team Base = 藍隊基地
+Red Team Base = 紅隊基地
+Blue Flag = 藍旗
+Red Flag = 紅旗
+
+# ---- 彈藥 ----
+Spray can = 噴霧罐
+Bundle of TNT* = 一捆炸藥
+Bundle of TNT = 一捆炸藥
+Case of TNT = 一箱炸藥
+Proximity Detonator = 感應炸藥
+Remote Detonator = 遙控炸藥
+Trapped Soul = 被囚禁的靈魂
+4 shotgun shells = 4 發霰彈
+Box of shotgun shells = 一盒霰彈
+A few bullets = 幾發子彈
+Voodoo Doll = 巫毒娃娃
+Full drum of bullets = 一整個彈鼓
+Tesla Charge = 特斯拉電池
+Flares = 信號彈
+Gasoline Can = 汽油罐
+
+# ---- 武器（Voodoo Doll、Spray Can 與彈藥同名，上面已有） ----
+Sawed-off = 短管霰彈槍
+Tommy Gun = 湯米衝鋒槍
+Flare Pistol = 信號槍
+Tesla Cannon = 特斯拉砲
+Napalm Launcher = 汽油彈發射器
+Pitchfork = 乾草叉
+Dynamite = 炸藥
+Life Leech = 吸命杖
+
+
+# ======================================================================
+# 遊戲中訊息
+# ======================================================================
+A secret is revealed. = 一個祕密被揭開了。
+You found a secret. = 你發現了一個祕密。
+It's locked = 鎖住了
+That requires a key. = 需要鑰匙。
+Holstering weapon = 收起武器
+I LIVE...AGAIN!! = 我……又……活過來了！！
+%s lives again! = %s復活了！
+Game saved = 遊戲已儲存
+Mouse aiming ON = 滑鼠瞄準：開
+Mouse aiming OFF = 滑鼠瞄準：關
+Auto run ON = 自動奔跑：開
+Auto run OFF = 自動奔跑：關
+PAUSED = 暫停
+Please Wait = 請稍候
+%s paused the game = %s暫停了遊戲
+
+# ---- 關卡結算 ----
+LEVEL STATS = 關卡統計
+FRAG STATS = 擊殺統計
+>>> YOU CHEATED! <<< = >>> 你作弊了！ <<<
+PRESS A KEY TO CONTINUE = 按任意鍵繼續
+KILLS: = 擊殺:
+SECRETS: = 祕密:
+OF = /
+YOU FOUND A SUPER SECRET! = 你找到了超級祕密！
+NAME = 名稱
+FRAGS = 擊殺數
+
+# ---- 多人奪旗 ----
+%s stole %s = %s搶走了%s
+%s returned %s = %s奪回了%s
+%s captured %s! = %s攻下了%s！
+%s dropped %s = %s掉了%s
+Blue Flag returned to base. = 藍旗已回到基地。
+Red Flag returned to base. = 紅旗已回到基地。
+
+# ---- 祕技 ----
+You are immortal. = 你已是不死之身。
+You are mortal. = 你恢復了凡人之軀。
+Unclipped movement. = 穿牆移動。
+Normal movement. = 一般移動。
+You have full ammo. = 彈藥全滿。
+You have no ammo. = 彈藥全沒了。
+You have all weapons. = 獲得所有武器。
+You have no weapons. = 武器全沒了。
+Your inventory is full. = 道具全滿。
+Your inventory is empty. = 道具全沒了。
+You have full armor. = 護甲全滿。
+You have no armor. = 護甲全沒了。
+You have half armor. = 護甲剩一半。
+You have all keys. = 獲得所有鑰匙。
+You have no keys. = 鑰匙全沒了。
+You have infinite ammo. = 彈藥無限。
+You have limited ammo. = 彈藥恢復有限。
+You have the map. = 獲得地圖。
+You have no map. = 地圖沒了。
+You have no Jumping Boots. = 跳躍靴沒了。
+You have the Jumping Boots. = 獲得跳躍靴。
+You are visible. = 你現身了。
+You are invisible. = 你隱形了。
+You are vulnerable. = 你不再無敵。
+You are invulnerable. = 你無敵了。
+You are not delirious. = 你清醒了。
+You are delirious. = 你神智不清了。
+Kevorkian approves. = 「死亡醫生」凱沃基安表示贊同。
+You're fired! = 你被「炒」了！
+Ahhh...those were the days. = 啊……那些美好的舊時光。
+Flame retardant! = 阻燃劑！

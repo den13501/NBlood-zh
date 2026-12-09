@@ -35,11 +35,24 @@ int32_t gLanguage = 1;
 #define kI18nStringFile "zh_tw.txt"
 #define kI18nGlyphFile  "zh_tw.fnt"
 #define kI18nMaxKey     512
+#define kI18nMaxArgs    3
+#define kI18nOutBuffers 8
 
 struct I18NSTRING
 {
-    char *key;   // trimmed, upper-cased English text
-    char *value; // UTF-8 translation
+    const char *key;   // normalized English text (see i18nNormalize)
+    const char *value; // UTF-8 translation
+};
+
+// A table entry whose English side contains %s, e.g. "Picked up %s". The
+// text matched by each %s is itself translated if possible and inserted
+// where the translation has %s (in order) or %1..%3 (by position).
+struct I18NPATTERN
+{
+    int nSegs;                      // literal segments = placeholders + 1
+    char *seg[kI18nMaxArgs + 1];    // normalized literal text between %s
+    int segLen[kI18nMaxArgs + 1];
+    char *value;
 };
 
 struct I18NGLYPH
@@ -51,6 +64,8 @@ struct I18NGLYPH
 
 static I18NSTRING *i18nStrings;
 static int i18nStringCount;
+static I18NPATTERN *i18nPatterns;
+static int i18nPatternCount;
 
 static uint8_t *i18nGlyphFileData;
 static I18NGLYPH *i18nGlyphs;
@@ -100,6 +115,79 @@ static int i18nCompareStrings(const void *a, const void *b)
     return strcmp(((const I18NSTRING *)a)->key, ((const I18NSTRING *)b)->key);
 }
 
+static inline bool i18nIsSpace(char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+// Upper-cases ASCII, drops leading/trailing whitespace and collapses inner
+// runs of whitespace to one space. pMap (optional) receives, for every
+// output byte, the offset of the source byte it came from. Returns the
+// output length, or -1 if it does not fit.
+static int i18nNormalize(const char *pSrc, char *pOut, int *pMap)
+{
+    int n = 0;
+    bool bSpace = false;
+    for (const char *s = pSrc; *s; s++)
+    {
+        if (i18nIsSpace(*s))
+        {
+            bSpace = true;
+            continue;
+        }
+        if (bSpace && n > 0)
+        {
+            if (n >= kI18nMaxKey - 2)
+                return -1;
+            if (pMap)
+                pMap[n] = (int)(s - pSrc) - 1;
+            pOut[n++] = ' ';
+        }
+        bSpace = false;
+        if (n >= kI18nMaxKey - 1)
+            return -1;
+        if (pMap)
+            pMap[n] = (int)(s - pSrc);
+        pOut[n++] = Btoupper((uint8_t)*s);
+    }
+    pOut[n] = 0;
+    return n;
+}
+
+static const char *i18nLookup(const char *pKey)
+{
+    I18NSTRING find = { pKey, NULL };
+    I18NSTRING *pFound = (I18NSTRING *)bsearch(&find, i18nStrings, i18nStringCount, sizeof(I18NSTRING), i18nCompareStrings);
+    return pFound ? pFound->value : NULL;
+}
+
+static bool i18nAddPattern(const char *pKey, const char *pValue)
+{
+    I18NPATTERN pattern = {};
+    const char *s = pKey;
+    bool bLiteral = false;
+    for (;;)
+    {
+        const char *pArg = strstr(s, "%S");
+        int nLen = pArg ? (int)(pArg - s) : (int)strlen(s);
+        if (pattern.nSegs > kI18nMaxArgs || (pattern.nSegs > 0 && pArg && nLen == 0))
+            return false; // too many or adjacent placeholders
+        pattern.seg[pattern.nSegs] = (char *)Xmalloc(nLen + 1);
+        memcpy(pattern.seg[pattern.nSegs], s, nLen);
+        pattern.seg[pattern.nSegs][nLen] = 0;
+        pattern.segLen[pattern.nSegs++] = nLen;
+        bLiteral |= nLen > 0;
+        if (!pArg)
+            break;
+        s = pArg + 2;
+    }
+    if (!bLiteral)
+        return false;
+    pattern.value = Xstrdup(pValue);
+    i18nPatterns[i18nPatternCount++] = pattern;
+    return true;
+}
+
 static void i18nLoadStrings(void)
 {
     int nSize;
@@ -112,6 +200,7 @@ static void i18nLoadStrings(void)
         if (pText[i] == '\n')
             nLines++;
     i18nStrings = (I18NSTRING *)Xcalloc(nLines, sizeof(I18NSTRING));
+    i18nPatterns = (I18NPATTERN *)Xcalloc(nLines, sizeof(I18NPATTERN));
 
     char *pLine = pText;
     if ((uint8_t)pLine[0] == 0xEF && (uint8_t)pLine[1] == 0xBB && (uint8_t)pLine[2] == 0xBF)
@@ -128,19 +217,29 @@ static void i18nLoadStrings(void)
             *pEq = 0;
             char *pKey = i18nTrim(pLineTrim);
             char *pValue = i18nTrim(pEq + 1);
-            if (*pKey && *pValue && strlen(pKey) < kI18nMaxKey)
+            char key[kI18nMaxKey];
+            if (*pValue && i18nNormalize(pKey, key, NULL) > 0)
             {
-                for (char *c = pKey; *c; c++)
-                    *c = Btoupper((uint8_t)*c);
-                i18nStrings[i18nStringCount].key = Xstrdup(pKey);
-                i18nStrings[i18nStringCount].value = Xstrdup(pValue);
-                i18nStringCount++;
+                if (strstr(key, "%S"))
+                {
+                    if (!i18nAddPattern(key, pValue))
+                        LOG_F(WARNING, "%s: bad pattern \"%s\"", kI18nStringFile, pKey);
+                }
+                else
+                {
+                    i18nStrings[i18nStringCount].key = Xstrdup(key);
+                    i18nStrings[i18nStringCount].value = Xstrdup(pValue);
+                    i18nStringCount++;
+                }
             }
         }
         pLine = pNext;
     }
     Xfree(pText);
     qsort(i18nStrings, i18nStringCount, sizeof(I18NSTRING), i18nCompareStrings);
+    for (int i = 1; i < i18nStringCount; i++)
+        if (!strcmp(i18nStrings[i - 1].key, i18nStrings[i].key))
+            LOG_F(WARNING, "%s: duplicate entry \"%s\"", kI18nStringFile, i18nStrings[i].key);
 }
 
 static void i18nLoadGlyphs(void)
@@ -187,34 +286,125 @@ void i18nInit(void)
     i18nLoadStrings();
     i18nLoadGlyphs();
     if (i18nStringCount || i18nGlyphCount)
-        LOG_F(INFO, "zh-TW: loaded %d strings, %d glyphs (cell %dpx)",
-              i18nStringCount, i18nGlyphCount, i18nCellHeight);
+        LOG_F(INFO, "zh-TW: loaded %d strings, %d patterns, %d glyphs (cell %dpx)",
+              i18nStringCount, i18nPatternCount, i18nGlyphCount, i18nCellHeight);
+}
+
+// Matches a normalized key against a pattern; on success fills the key
+// ranges [start, end) captured by each %s.
+static bool i18nMatchPattern(const I18NPATTERN *pPattern, const char *pKey, int nKey, int *pStart, int *pEnd)
+{
+    if (strncmp(pKey, pPattern->seg[0], pPattern->segLen[0]))
+        return false;
+    int nPos = pPattern->segLen[0];
+    for (int i = 1; i < pPattern->nSegs; i++)
+    {
+        const char *pSeg = pPattern->seg[i];
+        int nSegLen = pPattern->segLen[i];
+        int nFound;
+        if (i == pPattern->nSegs - 1)
+        {
+            // Last literal is anchored at the end of the string.
+            nFound = nKey - nSegLen;
+            if (nFound <= nPos || strcmp(pKey + nFound, pSeg))
+                return false;
+        }
+        else
+        {
+            const char *f = strstr(pKey + nPos + 1, pSeg);
+            if (!f)
+                return false;
+            nFound = (int)(f - pKey);
+        }
+        pStart[i - 1] = nPos;
+        pEnd[i - 1] = nFound;
+        nPos = nFound + nSegLen;
+    }
+    return true;
+}
+
+static void i18nAppend(char *pOut, int *pLen, int nMax, const char *pText, int nText)
+{
+    nText = min(nText, nMax - 1 - *pLen);
+    if (nText > 0)
+    {
+        memcpy(pOut + *pLen, pText, nText);
+        *pLen += nText;
+    }
+}
+
+static const char *i18nApplyPattern(const I18NPATTERN *pPattern, const char *pString, const int *pMap,
+                                    const int *pStart, const int *pEnd)
+{
+    static char outBuf[kI18nOutBuffers][kI18nMaxKey];
+    static int nOutBuf;
+    char *pOut = outBuf[nOutBuf++ % kI18nOutBuffers];
+    int nOut = 0;
+    int nNextArg = 0;
+    int const nArgs = pPattern->nSegs - 1;
+
+    for (const char *v = pPattern->value; *v;)
+    {
+        int nArg = -1;
+        if (v[0] == '%' && v[1] == 's')
+            nArg = nNextArg++, v += 2;
+        else if (v[0] == '%' && v[1] >= '1' && v[1] <= '0' + kI18nMaxArgs)
+            nArg = v[1] - '1', v += 2;
+        else if (v[0] == '%' && v[1] == '%')
+        {
+            i18nAppend(pOut, &nOut, kI18nMaxKey, "%", 1);
+            v += 2;
+            continue;
+        }
+        if (nArg < 0)
+        {
+            i18nAppend(pOut, &nOut, kI18nMaxKey, v, 1);
+            v++;
+            continue;
+        }
+        if (nArg >= nArgs)
+            continue;
+
+        // Original text of the argument (keeps player names' case).
+        int a = pMap[pStart[nArg]], b = pMap[pEnd[nArg] - 1] + 1;
+        char arg[kI18nMaxKey], argKey[kI18nMaxKey];
+        int nArgLen = min(b - a, kI18nMaxKey - 1);
+        memcpy(arg, pString + a, nArgLen);
+        arg[nArgLen] = 0;
+        const char *pArgText = arg;
+        if (i18nNormalize(arg, argKey, NULL) > 0)
+        {
+            const char *pTrans = i18nLookup(argKey);
+            if (pTrans)
+                pArgText = pTrans;
+        }
+        i18nAppend(pOut, &nOut, kI18nMaxKey, pArgText, (int)strlen(pArgText));
+    }
+    pOut[nOut] = 0;
+    return pOut;
 }
 
 const char *i18nTranslate(const char *pString)
 {
-    if (gLanguage != 1 || i18nStringCount == 0 || !pString)
+    if (gLanguage != 1 || (i18nStringCount == 0 && i18nPatternCount == 0) || !pString)
         return pString;
 
-    while (*pString == ' ')
-        pString++;
     char key[kI18nMaxKey];
-    int nLen = 0;
-    for (const char *s = pString; *s; s++)
-    {
-        if (nLen >= kI18nMaxKey - 1)
-            return pString;
-        key[nLen++] = Btoupper((uint8_t)*s);
-    }
-    while (nLen > 0 && key[nLen - 1] == ' ')
-        nLen--;
-    key[nLen] = 0;
-    if (nLen == 0)
+    int map[kI18nMaxKey];
+    int nKey = i18nNormalize(pString, key, map);
+    if (nKey <= 0)
         return pString;
 
-    I18NSTRING find = { key, NULL };
-    I18NSTRING *pFound = (I18NSTRING *)bsearch(&find, i18nStrings, i18nStringCount, sizeof(I18NSTRING), i18nCompareStrings);
-    return pFound ? pFound->value : pString;
+    const char *pFound = i18nLookup(key);
+    if (pFound)
+        return pFound;
+
+    int start[kI18nMaxArgs], end[kI18nMaxArgs];
+    for (int i = 0; i < i18nPatternCount; i++)
+        if (i18nMatchPattern(&i18nPatterns[i], key, nKey, start, end))
+            return i18nApplyPattern(&i18nPatterns[i], pString, map, start, end);
+
+    return pString;
 }
 
 // Decodes one UTF-8 sequence; returns its length, or 0 if s does not start

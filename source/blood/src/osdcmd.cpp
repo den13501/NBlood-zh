@@ -442,6 +442,22 @@ static int osdcmd_god(osdcmdptr_t UNUSED(parm))
     return OSDCMD_OK;
 }
 
+static int osdcmd_i18n_message(osdcmdptr_t parm)
+{
+    if (parm->numparms < 1)
+        return OSDCMD_SHOWHELP;
+    // Shows the text as a HUD message, to preview zh_tw.txt translations.
+    char buffer[256] = "";
+    for (int i = 0; i < parm->numparms; i++)
+    {
+        if (i)
+            Bstrncat(buffer, " ", sizeof(buffer) - Bstrlen(buffer) - 1);
+        Bstrncat(buffer, parm->parms[i], sizeof(buffer) - Bstrlen(buffer) - 1);
+    }
+    viewSetMessage(buffer);
+    return OSDCMD_OK;
+}
+
 static int osdcmd_noclip(osdcmdptr_t UNUSED(parm))
 {
     UNREFERENCED_CONST_PARAMETER(parm);
@@ -1164,6 +1180,7 @@ int32_t registerosdcommands(void)
 
     OSD_RegisterFunction("give","give <all|health|weapons|ammo|armor|keys|inventory>: gives requested item", osdcmd_give);
     OSD_RegisterFunction("god","god: toggles god mode", osdcmd_god);
+    OSD_RegisterFunction("i18n_message","i18n_message <text>: shows <text> as a HUD message (to preview translations)", osdcmd_i18n_message);
 //    OSD_RegisterFunction("activatecheat","activatecheat <id>: activates a cheat code", osdcmd_activatecheat);
 //
 //    OSD_RegisterFunction("initgroupfile","initgroupfile <path>: adds a grp file into the game filesystem", osdcmd_initgroupfile);

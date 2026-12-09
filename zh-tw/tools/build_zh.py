@@ -35,10 +35,12 @@ TEXT_PATH = ROOT / "text" / "zh_tw.txt"
 DIST = ROOT / "dist"
 
 FONT_SIZE = 12  # Cubic 11 native pixel grid; renders crisp without AA
+REFERENCE_CHAR = "國"  # defines the vertical band shared by all glyphs
 
 
 def parse_table(path):
     entries = []
+    seen = {}
     for lineno, raw in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -49,6 +51,18 @@ def parse_table(path):
         key, value = key.strip(), value.strip()
         if not key or not value:
             sys.exit(f"{path.name}:{lineno}: empty key or value: {raw}")
+        nargs = key.count("%s")
+        if nargs > 3:
+            sys.exit(f"{path.name}:{lineno}: at most 3 %s per entry: {raw}")
+        used = value.count("%s") + sum(value.count(f"%{i}") for i in range(1, 4))
+        if used != nargs:
+            print(f"warning: {path.name}:{lineno}: key has {nargs} %s but translation "
+                  f"uses {used}: {raw}", file=sys.stderr)
+        norm = " ".join(key.upper().split())
+        if norm in seen:
+            print(f"warning: {path.name}:{lineno}: duplicate of line {seen[norm]}: {raw}",
+                  file=sys.stderr)
+        seen[norm] = lineno
         entries.append((key, value))
     return entries
 
@@ -71,20 +85,25 @@ def main():
     chars = sorted({c for _, v in entries for c in v if ord(c) >= 0x80})
     font = ImageFont.truetype(str(FONT_PATH), FONT_SIZE)
 
-    rendered = []
-    top, bottom = FONT_SIZE * 2, 0
+    # The shared vertical band comes from a full-height reference ideograph,
+    # so a few tall punctuation marks (e.g. 「」) cannot make every glyph
+    # taller; those are nudged into the band instead.
+    ref = render_glyph(font, REFERENCE_CHAR)[0].getbbox()
+    top, bottom = ref[1], ref[3]
+    cell_h = bottom - top
+
+    glyphs = []
     for ch in chars:
         img, advance = render_glyph(font, ch)
         bbox = img.getbbox()
         if bbox is None:
             print(f"warning: font has no glyph for U+{ord(ch):04X} {ch!r}", file=sys.stderr)
             continue
-        top, bottom = min(top, bbox[1]), max(bottom, bbox[3])
-        rendered.append((ch, img, advance, bbox))
-
-    cell_h = bottom - top
-    glyphs = []
-    for ch, img, advance, bbox in rendered:
+        shift = 0
+        if bbox[1] < top:
+            shift = top - bbox[1]
+        elif bbox[3] > bottom:
+            shift = bottom - bbox[3]
         # Keep the font's own left bearing and advance so spacing matches
         # the design; crop vertically to the shared band so every glyph
         # sits on the same baseline.
@@ -93,7 +112,8 @@ def main():
         data = bytearray(width * cell_h)
         for x in range(width):
             for y in range(cell_h):
-                if px[x, y + top]:
+                sy = y + top - shift
+                if 0 <= sy < img.height and px[x, sy]:
                     data[x * cell_h + y] = 1
         glyphs.append((ord(ch), width, cell_h, bytes(data)))
 
