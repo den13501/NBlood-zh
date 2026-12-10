@@ -464,6 +464,13 @@ void SetShowMapTitle(CGameMenuItemZBool*);
 void SetWeaponSwitch(CGameMenuItemZCycle *pItem);
 void SetEnemyBullets(CGameMenuItemZCycle *pItem);
 void SetAutosaveMode(CGameMenuItemZCycle *pItem);
+void SetWeaponSelectBar(CGameMenuItemZCycle *pItem);
+
+const char *pzWeaponSelectStrings[] = {
+    "OFF",
+    "BOTTOM",
+    "TOP"
+};
 
 const char *pzAutosaveStrings[] = {
     "OFF",
@@ -497,6 +504,7 @@ CGameMenuItemZBool itemOptionsGameBoolWeaponsV10X("V1.0x WEAPONS BALANCE:", 3, 6
 CGameMenuItemZBool itemOptionsGameBoolVanillaMode("STRICT VANILLA MODE:", 3, 66, 150, 180, gVanilla, SetVanillaMode, NULL, NULL);
 CGameMenuItemZCycle itemOptionsGameEnemyBullets("ENEMY BULLETS:", 3, 66, 160, 180, 0, SetEnemyBullets, pzEnemyBulletStrings, ARRAY_SSIZE(pzEnemyBulletStrings), 0);
 CGameMenuItemZCycle itemOptionsGameAutosave("AUTOSAVE:", 3, 66, 170, 180, 0, SetAutosaveMode, pzAutosaveStrings, ARRAY_SSIZE(pzAutosaveStrings), 0);
+CGameMenuItemZCycle itemOptionsGameWeaponSelect("WEAPON SELECT BAR:", 3, 66, 180, 180, 0, SetWeaponSelectBar, pzWeaponSelectStrings, ARRAY_SSIZE(pzWeaponSelectStrings), 0);
 ///////////////////
 
 CGameMenuItemTitle itemOptionsDisplayTitle("DISPLAY SETUP", 1, 160, 20, 2038);
@@ -1322,6 +1330,7 @@ void SetupOptionsMenu(void)
     menuOptionsGame.Add(&itemOptionsGameBoolVanillaMode, false);
     menuOptionsGame.Add(&itemOptionsGameEnemyBullets, false);
     menuOptionsGame.Add(&itemOptionsGameAutosave, false);
+    menuOptionsGame.Add(&itemOptionsGameWeaponSelect, false);
     /////////////////////
 
     //menuOptionsGame.Add(&itemOptionsGameChainParentalLock, false);
@@ -1340,6 +1349,7 @@ void SetupOptionsMenu(void)
     itemOptionsGameBoolVanillaMode.at20 = gVanilla;
     itemOptionsGameEnemyBullets.m_nFocus = ClipRange(gEnemyBulletProjectiles, 0, kEnemyBulletsMax-1);
     itemOptionsGameAutosave.m_nFocus = ClipRange(gAutosaveMode, 0, ARRAY_SSIZE(pzAutosaveStrings)-1);
+    itemOptionsGameWeaponSelect.m_nFocus = ClipRange(gShowWeaponSelect, 0, ARRAY_SSIZE(pzWeaponSelectStrings)-1);
     ///////
 
     menuOptionsDisplay.Add(&itemOptionsDisplayTitle, false);
@@ -1788,6 +1798,11 @@ void SetAutosaveMode(CGameMenuItemZCycle *pItem)
 {
     gAutosaveMode = ClipRange(pItem->m_nFocus, 0, ARRAY_SSIZE(pzAutosaveStrings)-1);
     UpdateAutosaveMenuItems();
+}
+
+void SetWeaponSelectBar(CGameMenuItemZCycle *pItem)
+{
+    gShowWeaponSelect = ClipRange(pItem->m_nFocus, 0, ARRAY_SSIZE(pzWeaponSelectStrings)-1);
 }
 ////
 

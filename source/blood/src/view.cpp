@@ -1761,6 +1761,206 @@ void viewDrawCtfHud(ClockTicks arg)
     gLastPageTimeFlag = gLevelTime;
 }
 
+//////////////////////////////////////////////////////////////////////////
+// Weapon select bar (based on NotBlood, https://github.com/clipmove/NotBlood,
+// GPL-2.0, commits 7475ec772, f74ee02c9, 136a85772, 98d00b182 and follow-ups).
+// When the player switches weapons, a bar with the previous/current/next
+// weapon icons slides in, stays for a moment and slides out again.
+// cvar hud_showweaponselect: 0 = off (default), 1 = bottom, 2 = top.
+// Drawing only; it never changes game state, so demos/sync are unaffected.
+//////////////////////////////////////////////////////////////////////////
+
+int32_t gShowWeaponSelect = 0;
+int32_t gShowWeaponSelectTimeStart = 7;  // ticks to slide in
+int32_t gShowWeaponSelectTimeHold = 38;  // ticks to stay
+int32_t gShowWeaponSelectTimeEnd = 6;    // ticks to slide out
+int32_t gShowWeaponSelectPosition = 24;  // distance from the screen edge
+int32_t gShowWeaponSelectScale = 10;     // icon scale, 10 = 100%
+
+static void viewDrawWeaponSelectIcon(int nTile, int x, int y, int nShade, int nPalette, int nScale, bool bMirror)
+{
+    if ((unsigned)nTile >= kMaxTiles)
+        return;
+    int nStat = 10;
+    int nAng = 0;
+    if (bMirror) // flip + rotate 180 = horizontal mirror
+    {
+        nStat |= RS_YFLIP;
+        nAng = 1024;
+    }
+    rotatesprite(x<<16, y<<16, nScale, nAng, nTile, nShade, nPalette, nStat, 0, 0, xdim-1, ydim-1);
+}
+
+static float viewDrawParametricBlend(const float t)
+{
+    const float sqt = t * t;
+    return sqt / (2.0f * (sqt - t) + 1.0f);
+}
+
+static void viewDrawWeaponSelect(PLAYER *pPlayer, XSPRITE *pXSprite)
+{
+    static const int weaponIcons[][4] = // tile, y offset, scale, mirror
+    {
+        {  -1, 0, 0x8000, 0}, // none
+        {3131, 0, 0x6000, 0}, // 1: pitchfork
+        { 524, 8, 0x8000, 0}, // 2: flare gun
+        { 559, 6, 0x8000, 0}, // 3: shotgun
+        { 558, 8, 0x8000, 0}, // 4: tommy gun
+        { 526, 2, 0x8000, 1}, // 5: napalm launcher
+        { 589, 8, 0xB000, 0}, // 6: dynamite
+        { 618, 9, 0x8000, 0}, // 7: spray can
+        { 539, 0, 0x8000, 0}, // 8: tesla gun
+        { 800, 0, 0x7000, 0}, // 9: life leech
+        { 525, 1, 0x8000, 0}, // 10: voodoo doll
+        { 811, 8, 0x8000, 0}, // 11: proximity bomb
+        { 810, 8, 0x8000, 0}, // 12: remote bomb
+        {  -1, 0, 0x8000, 0}, // none
+    };
+
+    const float animPosMax = (float)gShowWeaponSelectPosition, animPosMin = -20;
+    const int attackTime = gShowWeaponSelectTimeStart*kTicsPerFrame;
+    const int holdTime = gShowWeaponSelectTimeHold*kTicsPerFrame;
+    const int decayTime = gShowWeaponSelectTimeEnd*kTicsPerFrame;
+
+    const float animPosRange = animPosMax + (-animPosMin);
+    const int lerpTime = gViewInterpolate ? rotatespritesmoothratio / (65536 / kTicsPerFrame) : 0;
+    const int curClock = numplayers > 1 ? int(totalclock)/4U : gLevelTime;
+    const int curTime = (curClock*kTicsPerFrame)+lerpTime;
+    static int animClock = 0, animState = 0;
+    float animPos = 0;
+
+    const bool timeDiffTooBig = ((animClock - (attackTime+holdTime+decayTime)) > curTime) || ((animClock + (attackTime+holdTime+decayTime)) < curTime);
+    if ((curTime < (50*kTicsPerFrame)) || (animState && timeDiffTooBig)) // level just started, or the clock jumped (e.g. a save was loaded)
+    {
+        animClock = curTime;
+        animState = 0;
+        return;
+    }
+
+    int statsOffset = 0;
+    if (gGameOptions.nGameType != kGameTypeSinglePlayer) // room for the multiplayer frag bar
+        statsOffset = (((gNetPlayers - 1) / 4) + 1) * 9;
+
+    const bool playerIsDead = !pXSprite || (pXSprite->health == 0);
+    switch (animState)
+    {
+    default:
+    case 0: // idle
+        animClock = curTime;
+        animState = 0;
+        if (playerIsDead)
+            return;
+        if (pPlayer->input.newWeapon != 0) // weapon switch started
+            animState = 1;
+        return;
+    case 1: // wait one tick before starting
+        if (curTime == animClock)
+            return;
+        animPos = 0;
+        animState = 2;
+        break;
+    case 2: // sliding in
+        animPos = (float)(curTime - animClock) / (float)attackTime;
+        if ((animClock + attackTime) <= curTime)
+        {
+            animState = 3;
+            animClock = curTime;
+            animPos = 1;
+        }
+        break;
+    case 3: // holding
+        animPos = 1;
+        if (playerIsDead)
+        {
+            animState = 4;
+            animClock = curTime;
+        }
+        if (pPlayer->input.newWeapon != 0) // switched again, keep it up longer
+            animClock = curTime;
+        if ((animClock + holdTime) <= curTime)
+        {
+            animState = 4;
+            animClock = curTime;
+        }
+        break;
+    case 4: // sliding out
+        animPos = 1.f-((float)(curTime - animClock) / (float)decayTime);
+        if (pPlayer->input.newWeapon != 0) // switched again, slide back in
+        {
+            animState = 2;
+            animClock = curTime - (int)(animPos * (float)attackTime);
+            return;
+        }
+        if ((animClock + decayTime) <= curTime)
+        {
+            animState = 0;
+            animClock = curTime;
+            return;
+        }
+        break;
+    }
+
+    // Work out which weapon is being switched to. The weapon search helpers
+    // read curWeapon, so it is borrowed and restored right away.
+    const int bakCurWeapon = pPlayer->curWeapon;
+    while ((pPlayer->curWeapon == kWeaponNone) || WeaponIsEquipable(pPlayer, pPlayer->input.newWeapon))
+    {
+        pPlayer->curWeapon = pPlayer->input.newWeapon;
+        if (WeaponIsEquipable(pPlayer, pPlayer->curWeapon, false))
+            break;
+        pPlayer->curWeapon = pPlayer->nextWeapon;
+        if (WeaponIsEquipable(pPlayer, pPlayer->curWeapon, false))
+            break;
+        pPlayer->curWeapon = (pPlayer->weaponAmmo != -1) ? pPlayer->weaponAmmo+1 : kWeaponPitchfork;
+        if (WeaponIsEquipable(pPlayer, pPlayer->curWeapon, false))
+            break;
+        pPlayer->curWeapon = WeaponFindLoaded(pPlayer, NULL);
+        if (WeaponIsEquipable(pPlayer, pPlayer->curWeapon, false))
+            break;
+        pPlayer->curWeapon = kWeaponNone;
+        break;
+    }
+    const int weaponPrev = ClipRange(WeaponFindNext(pPlayer, NULL, 0), 1, 12);
+    const int weaponCur = ClipRange(pPlayer->curWeapon, 0, 13);
+    const int weaponNext = ClipRange(WeaponFindNext(pPlayer, NULL, 1), 1, 12);
+    const bool showThreeWeapons = (weaponPrev != weaponCur) && (weaponNext != weaponCur);
+    pPlayer->curWeapon = bakCurWeapon;
+
+    const float nScale = (float)gShowWeaponSelectScale/10.f;
+    const int x = 160;
+    const int xoffset = (int)(640.f/(11.f/nScale));
+    int yPrimary = (int)((viewDrawParametricBlend(animPos * 1.1f) * animPosRange) + animPosMin);
+    if ((gViewSize > 2) && (gShowWeaponSelect == 1)) // full status bar: stay above it
+        yPrimary += 24;
+    else if (gShowWeaponSelect == 2)
+        yPrimary += statsOffset;
+    int ySecondary = yPrimary;
+    if (gShowWeaponSelect == 1) // bottom of the screen
+        yPrimary = -yPrimary + 195, ySecondary = -ySecondary + 195;
+    yPrimary += (int)(6.f*nScale); // current weapon sits a little lower
+
+    const int nShadeTicks = 75; // current weapon pulses
+    int nShade = (curTime%nShadeTicks)-(nShadeTicks/2);
+    if (nShade > (nShadeTicks/2))
+        nShade = -nShade;
+    nShade = (nShade>>2)+(nShade>>3);
+
+    viewDrawWeaponSelectIcon(weaponIcons[weaponCur][0], x, yPrimary + (int)((float)weaponIcons[weaponCur][1]*nScale), nShade, 0,
+        (int)((float)weaponIcons[weaponCur][2]*nScale), weaponIcons[weaponCur][3]);
+    if (!WeaponIsEquipable(pPlayer, weaponCur)) // cannot be used right now (e.g. under water): cross it out
+        viewDrawWeaponSelectIcon(1142, x, yPrimary, 0, 12, 0x2000, false);
+    if (!showThreeWeapons)
+        return;
+    viewDrawWeaponSelectIcon(weaponIcons[weaponPrev][0], x-xoffset, ySecondary + (int)((float)weaponIcons[weaponPrev][1]*nScale), 0, 0,
+        (int)((float)weaponIcons[weaponPrev][2]*nScale), weaponIcons[weaponPrev][3]);
+    viewDrawWeaponSelectIcon(weaponIcons[weaponNext][0], x+xoffset, ySecondary + (int)((float)weaponIcons[weaponNext][1]*nScale), 0, 0,
+        (int)((float)weaponIcons[weaponNext][2]*nScale), weaponIcons[weaponNext][3]);
+    if (!WeaponIsEquipable(pPlayer, weaponPrev))
+        viewDrawWeaponSelectIcon(1142, x-xoffset, ySecondary, 0, 12, 0x2000, false);
+    if (!WeaponIsEquipable(pPlayer, weaponNext))
+        viewDrawWeaponSelectIcon(1142, x+xoffset, ySecondary, 0, 12, 0x2000, false);
+}
+
 void UpdateStatusBar(ClockTicks arg)
 {
     PLAYER *pPlayer = gView;
@@ -1981,6 +2181,9 @@ void UpdateStatusBar(ClockTicks arg)
         viewDrawStats(pPlayer, 2, 140);
         viewDrawPowerUps(pPlayer);
     }
+
+    if (gShowWeaponSelect && !VanillaMode())
+        viewDrawWeaponSelect(pPlayer, pXSprite);
 
     if (gGameOptions.nGameType == kGameTypeSinglePlayer) return;
 

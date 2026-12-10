@@ -110,6 +110,13 @@ extern char gInterpolatePanningCeiling[];
 extern char gInterpolatePanningFloor[];
 extern LOCATION gPrevSpriteLoc[kMaxSprites];
 extern int gViewSize;
+// weapon select bar (cvars hud_showweaponselect*)
+extern int32_t gShowWeaponSelect;
+extern int32_t gShowWeaponSelectTimeStart;
+extern int32_t gShowWeaponSelectTimeHold;
+extern int32_t gShowWeaponSelectTimeEnd;
+extern int32_t gShowWeaponSelectPosition;
+extern int32_t gShowWeaponSelectScale;
 extern CGameMessageMgr gGameMessageMgr;
 extern int gViewXCenter, gViewYCenter;
 extern int gViewX0, gViewY0, gViewX1, gViewY1;
