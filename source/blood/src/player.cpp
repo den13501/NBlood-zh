@@ -38,6 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "levels.h"
 #include "loadsave.h"
 #include "map2d.h"
+#include "menu.h"
 #include "network.h"
 #include "player.h"
 #include "seq.h"
@@ -1277,6 +1278,8 @@ char PickupItem(PLAYER *pPlayer, spritetype *pItem) {
             if (pPlayer->hasKey[pItem->type-99]) return 0;
             pPlayer->hasKey[pItem->type-99] = 1;
             pickupSnd = 781;
+            if (pPlayer == gMe && gAutosaveMode > 1) // optional autosave after the game tick that picked up a key
+                gAutosavePending = kAutosaveSlotKey;
             if (gGameOptions.bPlayerKeys == PLAYERKEYSMODE::SHARED) {
                 for (int i = connecthead; i != -1; i = connectpoint2[i]) {
                     gPlayer[i].hasKey[pItem->type-99] = 1;

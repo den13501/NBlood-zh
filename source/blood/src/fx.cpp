@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "build.h"
+#include "mmulti.h"
 #include "common_game.h"
 
 #include "actor.h"
@@ -29,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "callback.h"
 #include "config.h"
 #include "db.h"
+#include "demo.h"
 #include "eventq.h"
 #include "fx.h"
 #include "gameutil.h"
@@ -201,8 +203,48 @@ spritetype * CFX::fxSpawn(FX_ID nFx, int nSector, int x, int y, int z, unsigned 
     return pSprite;
 }
 
+//////////////////////////////////////////////////////////////////////////
+// Casing/blood detail fixes, based on NotBlood's "sector behavior" mutator
+// (https://github.com/clipmove/NotBlood, GPL-2.0, by carnivoroussociety;
+// commits 94eb2d63c, a927fbf6f, 8a5b3c72d, b5c31e65e, edf0c7b23, 7011d6390,
+// b90cc9ab2, 654313142, 946a161e6, 587d2dc4b, c1b51d6db, 8e5776b8a).
+// - casings bounce off walls instead of flying through them
+// - casings sink slower under water and land on ROR floors below
+// - spent casings and blood splats move with moving floors/elevators
+// - floor blood splats lie flat on the floor and follow slopes
+// Only in single player, outside strict vanilla mode and demos, because
+// these change (cosmetic) sprites that are part of the game state.
+//////////////////////////////////////////////////////////////////////////
+
+int32_t gDecalFixes = 0;
+
+bool fxDecalFixesActive(void)
+{
+    return gDecalFixes && !VanillaMode() && !gDemo.at0 && !gDemo.at1
+        && gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1;
+}
+
+// Wall of nSector closest to the sprite (used to tell elevator/platform walls from openings).
+int fxNearestSectorWall(int nSector, spritetype const *pSprite)
+{
+    const int nStartWall = sector[nSector].wallptr, nEndWall = nStartWall + sector[nSector].wallnum;
+    int nFoundWall = nStartWall, nDist = INT_MAX;
+    const vec2_t pos = { pSprite->x, pSprite->y };
+    for (int nWall = nStartWall; nWall < nEndWall; nWall++)
+    {
+        const int nDistCurWall = getwalldist(pos, nWall);
+        if (nDistCurWall < nDist)
+        {
+            nDist = nDistCurWall;
+            nFoundWall = nWall;
+        }
+    }
+    return nFoundWall;
+}
+
 void CFX::fxProcess(void)
 {
+    const bool bDecalFixes = fxDecalFixesActive();
     for (int nSprite = headspritestat[kStatFX]; nSprite >= 0; nSprite = nextspritestat[nSprite])
     {
         spritetype *pSprite = &sprite[nSprite];
@@ -213,6 +255,8 @@ void CFX::fxProcess(void)
         dassert(nSector >= 0 && nSector < kMaxSectors);
         dassert(pSprite->type < kFXMax);
         FXDATA *pFXData = &gFXData[pSprite->type];
+        const vec3_t oldPos = pSprite->xyz;
+        const bool bCasing = bDecalFixes && (pSprite->type >= FX_37) && (pSprite->type <= FX_42);
         actAirDrag(pSprite, pFXData->airdrag);
         if (xvel[nSprite])
             pSprite->x += xvel[nSprite]>>12;
@@ -220,6 +264,13 @@ void CFX::fxProcess(void)
             pSprite->y += yvel[nSprite]>>12;
         if (zvel[nSprite])
             pSprite->z += zvel[nSprite]>>8;
+        if (bCasing && !cansee(oldPos.x, oldPos.y, oldPos.z, nSector, pSprite->x, pSprite->y, oldPos.z, nSector)) // went into a wall: bounce back, losing 25% speed
+        {
+            xvel[nSprite] = -((xvel[nSprite]>>1)+(xvel[nSprite]>>2));
+            yvel[nSprite] = -((yvel[nSprite]>>1)+(yvel[nSprite]>>2));
+            pSprite->x = oldPos.x + (xvel[nSprite]>>12);
+            pSprite->y = oldPos.y + (yvel[nSprite]>>12);
+        }
         // Weird...
         if (xvel[nSprite] || (yvel[nSprite] && pSprite->z >= sector[pSprite->sectnum].floorz))
         {
@@ -231,6 +282,17 @@ void CFX::fxProcess(void)
             }
             if (getflorzofslope(pSprite->sectnum, pSprite->x, pSprite->y) <= pSprite->z)
             {
+                if (bCasing) // casing reached a ROR floor (e.g. over water): continue in the sector below
+                {
+                    int nSectnum = nSector;
+                    const vec3_t linkPos = pSprite->xyz;
+                    if (CheckLink(&pSprite->x, &pSprite->y, &pSprite->z, &nSectnum))
+                    {
+                        ChangeSpriteSect(nSprite, nSectnum);
+                        viewCorrectSpriteInterpolateOffsets(nSprite, pSprite, &linkPos);
+                        continue;
+                    }
+                }
                 if (pFXData->funcID < 0 || pFXData->funcID >= kCallbackMax)
                 {
                     fxFree(nSprite);
@@ -267,7 +329,10 @@ void CFX::fxProcess(void)
                 continue;
             }
         }
-        zvel[nSprite] += pFXData->gravity;
+        if (bCasing && IsUnderwaterSector(nSector)) // casings sink slowly under water
+            zvel[nSprite] += pFXData->gravity>>2;
+        else
+            zvel[nSprite] += pFXData->gravity;
     }
 }
 

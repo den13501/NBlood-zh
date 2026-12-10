@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "fx_man.h"
 #include "common_game.h"
 #include "config.h"
+#include "fx.h"
 #include "blood.h"
 #include "demo.h"
 #include "gamemenu.h"
@@ -978,6 +979,14 @@ int32_t registerosdcommands(void)
         { "cl_autoaim", "enable/disable weapon autoaim", (void *)&gAutoAim, CVAR_INT|CVAR_MULTI, 0, 3 },
 //        { "cl_automsg", "enable/disable automatically sending messages to all players", (void *)&ud.automsg, CVAR_BOOL, 0, 1 },
         { "cl_autorun", "enable/disable autorun", (void *)&gAutoRun, CVAR_BOOL, 0, 1 },
+        { "hud_showweaponselect", "weapon select bar when switching weapons: 0 = off, 1 = bottom, 2 = top", (void *)&gShowWeaponSelect, CVAR_INT, 0, 2 },
+        { "hud_showweaponselecttimestart", "weapon select bar: ticks to slide in", (void *)&gShowWeaponSelectTimeStart, CVAR_INT, 2, 25 },
+        { "hud_showweaponselecttimehold", "weapon select bar: ticks to stay on screen", (void *)&gShowWeaponSelectTimeHold, CVAR_INT, 10, 100 },
+        { "hud_showweaponselecttimeend", "weapon select bar: ticks to slide out", (void *)&gShowWeaponSelectTimeEnd, CVAR_INT, 2, 25 },
+        { "hud_showweaponselectposition", "weapon select bar: distance from the screen edge", (void *)&gShowWeaponSelectPosition, CVAR_INT, 10, 50 },
+        { "hud_showweaponselectscale", "weapon select bar: icon scale (10 = 100%, range 5-20)", (void *)&gShowWeaponSelectScale, CVAR_INT, 5, 20 },
+        { "cl_decalfixes", "casing/blood detail fixes: casings bounce off walls and sink slowly under water, casings/blood splats move with moving floors, blood follows slopes (single player only)", (void *)&gDecalFixes, CVAR_BOOL, 0, 1 },
+        { "cl_autosave", "autosave: 0 = off, 1 = at the start of each new level, 2 = level start and key pickups (single player only)", (void *)&gAutosaveMode, CVAR_INT, 0, 2 },
         { "cl_enemybulletprojectiles", "enemy bullets: 0 = vanilla hitscan, 1 = slow, 2 = normal, 3 = fast, 4 = very fast, 5 = ludicrous projectiles (single player only)", (void *)&gEnemyBulletProjectiles, CVAR_INT, 0, kEnemyBulletsMax-1 },
         { "cl_language", "UI language: 0 = English, 1 = Traditional Chinese (needs zh_tw.txt/zh_tw.fnt)", (void *)&gLanguage, CVAR_INT, 0, 1 },
 //

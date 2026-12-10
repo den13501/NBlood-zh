@@ -605,6 +605,8 @@ int16_t startang, startsectnum;
 
 void StartLevel(GAMEOPTIONS *pOpt)
 {
+    const bool bNextLevel = (pOpt->uGameFlags&kGameFlagContinuing) != 0; // moved on from the previous level (autosave)
+    gAutosavePending = -1;
     EndLevel();
     gInput = {};
     gStartNewGame = 0;
@@ -818,6 +820,8 @@ void StartLevel(GAMEOPTIONS *pOpt)
     gPaused = 0;
     gGameStarted = 1;
     ready2send = 1;
+    if (bNextLevel && pOpt == &gGameOptions)
+        AutosaveGame(kAutosaveSlotStart); // optional autosave at the start of each new level
 }
 
 void StartNetworkLevel(void)
@@ -919,6 +923,12 @@ void LocalKeys(void)
             } while ((gViewIndex != myconnectindex) && !IsTargetTeammate(gMe, gPlayer[gViewIndex].pSprite));
             gView = &gPlayer[gViewIndex];
         }
+    }
+    if (gAutosavePending >= 0) // e.g. a key was picked up during the last game tick
+    {
+        const int nSlot = gAutosavePending;
+        gAutosavePending = -1;
+        AutosaveGame(nSlot);
     }
     if (gDoQuickSave)
     {
