@@ -321,18 +321,18 @@ CGameMenuItemZEditBitmap itemSaveGame10(NULL, 3, 20, 150, 320, strRestoreGameStr
 CGameMenuItemBitmapLS itemSaveGamePic(NULL, 3, 0, 0, 2050);
 
 CGameMenuItemTitle itemLoadTitle("Load Game", 1, 160, 20, 2038);
-CGameMenuItemZEditBitmap itemLoadGame1(NULL, 3, 20, 60, 320, strRestoreGameStrings[0], 16, 1, LoadGame, 0);
-CGameMenuItemZEditBitmap itemLoadGame2(NULL, 3, 20, 70, 320, strRestoreGameStrings[1], 16, 1, LoadGame, 1);
-CGameMenuItemZEditBitmap itemLoadGame3(NULL, 3, 20, 80, 320, strRestoreGameStrings[2], 16, 1, LoadGame, 2);
-CGameMenuItemZEditBitmap itemLoadGame4(NULL, 3, 20, 90, 320, strRestoreGameStrings[3], 16, 1, LoadGame, 3);
-CGameMenuItemZEditBitmap itemLoadGame5(NULL, 3, 20, 100, 320, strRestoreGameStrings[4], 16, 1, LoadGame, 4);
-CGameMenuItemZEditBitmap itemLoadGame6(NULL, 3, 20, 110, 320, strRestoreGameStrings[5], 16, 1, LoadGame, 5);
-CGameMenuItemZEditBitmap itemLoadGame7(NULL, 3, 20, 120, 320, strRestoreGameStrings[6], 16, 1, LoadGame, 6);
-CGameMenuItemZEditBitmap itemLoadGame8(NULL, 3, 20, 130, 320, strRestoreGameStrings[7], 16, 1, LoadGame, 7);
-CGameMenuItemZEditBitmap itemLoadGame9(NULL, 3, 20, 140, 320, strRestoreGameStrings[8], 16, 1, LoadGame, 8);
-CGameMenuItemZEditBitmap itemLoadGame10(NULL, 3, 20, 150, 320, strRestoreGameStrings[9], 16, 1, LoadGame, 9);
-CGameMenuItemZEditBitmap itemLoadGameAutoStart(NULL, 3, 20, 165, 320, strRestoreGameStrings[kAutosaveSlotStart], 16, 1, LoadGame, kAutosaveSlotStart);
-CGameMenuItemZEditBitmap itemLoadGameAutoKey(NULL, 3, 20, 175, 320, strRestoreGameStrings[kAutosaveSlotKey], 16, 1, LoadGame, kAutosaveSlotKey);
+CGameMenuItemZEditBitmap itemLoadGame1(NULL, 3, 20, 50, 320, strRestoreGameStrings[0], 16, 1, LoadGame, 0);
+CGameMenuItemZEditBitmap itemLoadGame2(NULL, 3, 20, 60, 320, strRestoreGameStrings[1], 16, 1, LoadGame, 1);
+CGameMenuItemZEditBitmap itemLoadGame3(NULL, 3, 20, 70, 320, strRestoreGameStrings[2], 16, 1, LoadGame, 2);
+CGameMenuItemZEditBitmap itemLoadGame4(NULL, 3, 20, 80, 320, strRestoreGameStrings[3], 16, 1, LoadGame, 3);
+CGameMenuItemZEditBitmap itemLoadGame5(NULL, 3, 20, 90, 320, strRestoreGameStrings[4], 16, 1, LoadGame, 4);
+CGameMenuItemZEditBitmap itemLoadGame6(NULL, 3, 20, 100, 320, strRestoreGameStrings[5], 16, 1, LoadGame, 5);
+CGameMenuItemZEditBitmap itemLoadGame7(NULL, 3, 20, 110, 320, strRestoreGameStrings[6], 16, 1, LoadGame, 6);
+CGameMenuItemZEditBitmap itemLoadGame8(NULL, 3, 20, 120, 320, strRestoreGameStrings[7], 16, 1, LoadGame, 7);
+CGameMenuItemZEditBitmap itemLoadGame9(NULL, 3, 20, 130, 320, strRestoreGameStrings[8], 16, 1, LoadGame, 8);
+CGameMenuItemZEditBitmap itemLoadGame10(NULL, 3, 20, 140, 320, strRestoreGameStrings[9], 16, 1, LoadGame, 9);
+CGameMenuItemZEditBitmap itemLoadGameAutoStart(NULL, 3, 20, 152, 320, strRestoreGameStrings[kAutosaveSlotStart], 16, 1, LoadGame, kAutosaveSlotStart);
+CGameMenuItemZEditBitmap itemLoadGameAutoKey(NULL, 3, 20, 162, 320, strRestoreGameStrings[kAutosaveSlotKey], 16, 1, LoadGame, kAutosaveSlotKey);
 CGameMenuItemBitmapLS itemLoadGamePic(NULL, 3, 0, 0, 2518);
 
 CGameMenu menuMultiUserMaps;
@@ -426,6 +426,7 @@ CGameMenu menuOptionsDisplayPolymost;
 CGameMenu menuOptionsSound;
 CGameMenu menuOptionsPlayer;
 CGameMenu menuOptionsControl;
+CGameMenu menuOptionsEnhancements; // options added by this fork (NotBlood-based features)
 
 void SetupOptionsSound(CGameMenuItemChain *pItem);
 void SetupPollJoystick(CGameMenuItemChain *pItem);
@@ -436,6 +437,8 @@ CGameMenuItemChain itemOptionsChainDisplay("DISPLAY SETUP", 1, 0, 70, 320, 1, &m
 CGameMenuItemChain itemOptionsChainSound("SOUND SETUP", 1, 0, 90, 320, 1, &menuOptionsSound, -1, SetupOptionsSound, 0);
 CGameMenuItemChain itemOptionsChainPlayer("PLAYER SETUP", 1, 0, 110, 320, 1, &menuOptionsPlayer, -1, NULL, 0);
 CGameMenuItemChain itemOptionsChainControl("CONTROL SETUP", 1, 0, 130, 320, 1, &menuOptionsControl, -1, SetupPollJoystick, 0);
+CGameMenuItemChain itemOptionsChainEnhancements("ENHANCEMENTS", 1, 0, 150, 320, 1, &menuOptionsEnhancements, -1, NULL, 0);
+CGameMenuItemTitle itemOptionsEnhancementsTitle("ENHANCEMENTS", 1, 160, 20, 2038);
 CGameMenuItemChain itemOptionsChainOld("OLD MENU", 1, 0, 170, 320, 1, &menuOptionsOld, -1, NULL, 0);
 
 const char *pzAutoAimStrings[] = {
@@ -504,10 +507,10 @@ CGameMenuItemZCycle itemOptionsGameWeaponSwitch("EQUIP PICKUPS:", 3, 66, 130, 18
 ///////////////
 CGameMenuItemZBool itemOptionsGameBoolWeaponsV10X("V1.0x WEAPONS BALANCE:", 3, 66, 140, 180, gWeaponsV10x, SetWeaponsV10X, NULL, NULL);
 CGameMenuItemZBool itemOptionsGameBoolVanillaMode("STRICT VANILLA MODE:", 3, 66, 150, 180, gVanilla, SetVanillaMode, NULL, NULL);
-CGameMenuItemZCycle itemOptionsGameEnemyBullets("ENEMY BULLETS:", 3, 66, 160, 180, 0, SetEnemyBullets, pzEnemyBulletStrings, ARRAY_SSIZE(pzEnemyBulletStrings), 0);
-CGameMenuItemZCycle itemOptionsGameAutosave("AUTOSAVE:", 3, 66, 170, 180, 0, SetAutosaveMode, pzAutosaveStrings, ARRAY_SSIZE(pzAutosaveStrings), 0);
-CGameMenuItemZCycle itemOptionsGameWeaponSelect("WEAPON SELECT BAR:", 3, 66, 180, 180, 0, SetWeaponSelectBar, pzWeaponSelectStrings, ARRAY_SSIZE(pzWeaponSelectStrings), 0);
-CGameMenuItemZBool itemOptionsGameDecalFixes("CASING & BLOOD FIXES:", 3, 66, 190, 180, 0, SetDecalFixes, NULL, NULL);
+CGameMenuItemZCycle itemOptionsGameEnemyBullets("ENEMY BULLETS:", 3, 66, 60, 180, 0, SetEnemyBullets, pzEnemyBulletStrings, ARRAY_SSIZE(pzEnemyBulletStrings), 0);
+CGameMenuItemZCycle itemOptionsGameAutosave("AUTOSAVE:", 3, 66, 70, 180, 0, SetAutosaveMode, pzAutosaveStrings, ARRAY_SSIZE(pzAutosaveStrings), 0);
+CGameMenuItemZCycle itemOptionsGameWeaponSelect("WEAPON SELECT BAR:", 3, 66, 80, 180, 0, SetWeaponSelectBar, pzWeaponSelectStrings, ARRAY_SSIZE(pzWeaponSelectStrings), 0);
+CGameMenuItemZBool itemOptionsGameDecalFixes("CASING & BLOOD FIXES:", 3, 66, 90, 180, 0, SetDecalFixes, NULL, NULL);
 ///////////////////
 
 CGameMenuItemTitle itemOptionsDisplayTitle("DISPLAY SETUP", 1, 160, 20, 2038);
@@ -1315,6 +1318,7 @@ void SetupOptionsMenu(void)
     menuOptions.Add(&itemOptionsChainSound, false);
     menuOptions.Add(&itemOptionsChainPlayer, false);
     menuOptions.Add(&itemOptionsChainControl, false);
+    menuOptions.Add(&itemOptionsChainEnhancements, false);
     //menuOptions.Add(&itemOptionsChainOld, false);
     menuOptions.Add(&itemBloodQAV, false);
 
@@ -1331,10 +1335,6 @@ void SetupOptionsMenu(void)
     //////////////////////
     menuOptionsGame.Add(&itemOptionsGameBoolWeaponsV10X, false);
     menuOptionsGame.Add(&itemOptionsGameBoolVanillaMode, false);
-    menuOptionsGame.Add(&itemOptionsGameEnemyBullets, false);
-    menuOptionsGame.Add(&itemOptionsGameAutosave, false);
-    menuOptionsGame.Add(&itemOptionsGameWeaponSelect, false);
-    menuOptionsGame.Add(&itemOptionsGameDecalFixes, false);
     /////////////////////
 
     //menuOptionsGame.Add(&itemOptionsGameChainParentalLock, false);
@@ -1351,6 +1351,12 @@ void SetupOptionsMenu(void)
     ///////
     itemOptionsGameBoolWeaponsV10X.at20 = gWeaponsV10x;
     itemOptionsGameBoolVanillaMode.at20 = gVanilla;
+    menuOptionsEnhancements.Add(&itemOptionsEnhancementsTitle, false);
+    menuOptionsEnhancements.Add(&itemOptionsGameEnemyBullets, true);
+    menuOptionsEnhancements.Add(&itemOptionsGameAutosave, false);
+    menuOptionsEnhancements.Add(&itemOptionsGameWeaponSelect, false);
+    menuOptionsEnhancements.Add(&itemOptionsGameDecalFixes, false);
+    menuOptionsEnhancements.Add(&itemBloodQAV, false);
     itemOptionsGameEnemyBullets.m_nFocus = ClipRange(gEnemyBulletProjectiles, 0, kEnemyBulletsMax-1);
     itemOptionsGameAutosave.m_nFocus = ClipRange(gAutosaveMode, 0, ARRAY_SSIZE(pzAutosaveStrings)-1);
     itemOptionsGameWeaponSelect.m_nFocus = ClipRange(gShowWeaponSelect, 0, ARRAY_SSIZE(pzWeaponSelectStrings)-1);
