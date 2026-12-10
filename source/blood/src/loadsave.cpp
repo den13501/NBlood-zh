@@ -51,7 +51,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #define LZ4_THRESHOLD_SIZE (0x8000)
 
-GAMEOPTIONS gSaveGameOptions[10];
+GAMEOPTIONS gSaveGameOptions[kMaxSaveSlots];
 char *gSaveGamePic[10];
 unsigned int gSavedOffset = 0;
 
@@ -568,46 +568,72 @@ void MyLoadSave::Save(void)
     Write(&skyInfo, sizeof(skyInfo));
 }
 
+// Reads the GAMEOPTIONS header of a save file. Returns false when the file is
+// not a valid save for this version and INI.
+static bool LoadSaveHeader(const char *pzFile, GAMEOPTIONS *pOptions)
+{
+    uint32_t uINICRC = 0;
+    int hFile = kopen4loadfrommod(pzFile, 0);
+    if (hFile == -1)
+        ThrowError("Error loading save file header.");
+    int id = 0;
+    short version = 0;
+    if ((uint32_t)kread(hFile, &id, sizeof(id)) != sizeof(id))
+    {
+        kclose(hFile);
+        return false;
+    }
+    if (id != 0x5653424e/*'VSBN'*/)
+    {
+        kclose(hFile);
+        return false;
+    }
+    kread(hFile, &version, sizeof(version));
+    if (version != BYTEVERSION)
+    {
+        kclose(hFile);
+        return false;
+    }
+    kread(hFile, &uINICRC, sizeof(uINICRC));
+    if (uINICRC != Bcrc32(pINISelected->zName, (unsigned int)BMAX_PATH, 0))
+    {
+        kclose(hFile);
+        return false;
+    }
+    if ((uint32_t)kread(hFile, pOptions, sizeof(*pOptions)) != sizeof(*pOptions))
+        ThrowError("Error reading save file.");
+    kclose(hFile);
+    return true;
+}
+
 void LoadSavedInfo(void)
 {
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    auto pList = klistpath((g_modDir[0] != '/') ? g_modDir : "./", "game*.sav", BUILDVFS_FIND_FILE);
+    // regular slots: game0000.sav - game0009.sav ("game00*" so the autosave files are not picked up here)
+    auto pList = klistpath((g_modDir[0] != '/') ? g_modDir : "./", "game00*.sav", BUILDVFS_FIND_FILE);
     int nCount = 0;
     for (auto pIterator = pList; pIterator != NULL && nCount < 10; pIterator = pIterator->next, nCount++)
     {
-        uint32_t uINICRC = 0;
-        int hFile = kopen4loadfrommod(pIterator->name, 0);
-        if (hFile == -1)
-            ThrowError("Error loading save file header.");
-        int id = 0;
-        short version = 0;
-        if ((uint32_t)kread(hFile, &id, sizeof(id)) != sizeof(id))
-        {
-            kclose(hFile);
+        if (!LoadSaveHeader(pIterator->name, &gSaveGameOptions[nCount]))
             continue;
-        }
-        if (id != 0x5653424e/*'VSBN'*/)
-        {
-            kclose(hFile);
+        if ((unsigned)gSaveGameOptions[nCount].nSaveGameSlot >= 10)
             continue;
-        }
-        kread(hFile, &version, sizeof(version));
-        if (version != BYTEVERSION)
-        {
-            kclose(hFile);
-            continue;
-        }
-        kread(hFile, &uINICRC, sizeof(uINICRC));
-        if (uINICRC != Bcrc32(pINISelected->zName, (unsigned int)BMAX_PATH, 0))
-        {
-            kclose(hFile);
-            continue;
-        }
-        if ((uint32_t)kread(hFile, &gSaveGameOptions[nCount], sizeof(gSaveGameOptions[0])) != sizeof(gSaveGameOptions[0]))
-            ThrowError("Error reading save file.");
         UpdateSavedInfo(nCount);
-        kclose(hFile);
+    }
+    klistfree(pList);
+    // autosave slots: gameautosave0.sav (level start), gameautosave1.sav (key pickup)
+    pList = klistpath((g_modDir[0] != '/') ? g_modDir : "./", "gameautosave*.sav", BUILDVFS_FIND_FILE);
+    for (auto pIterator = pList; pIterator != NULL; pIterator = pIterator->next)
+    {
+        GAMEOPTIONS options;
+        if (!LoadSaveHeader(pIterator->name, &options))
+            continue;
+        const int nSlot = options.nSaveGameSlot;
+        if (nSlot < kAutosaveSlotStart || nSlot >= kMaxSaveSlots)
+            continue;
+        gSaveGameOptions[nSlot] = options;
+        UpdateSavedInfo(nSlot);
     }
     klistfree(pList);
     pathsearchmode = bakpathsearchmode;

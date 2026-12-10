@@ -51,8 +51,16 @@ public:
     static void SaveGame(char *);
 };
 
+// Save slots: 0-9 are the regular slots (game00NN.sav); 10 and 11 hold the
+// optional autosaves (gameautosave0.sav = level start, gameautosave1.sav = key pickup).
+enum {
+    kAutosaveSlotStart = 10,
+    kAutosaveSlotKey = 11,
+    kMaxSaveSlots = 12
+};
+
 extern unsigned int gSavedOffset;
-extern GAMEOPTIONS gSaveGameOptions[];
+extern GAMEOPTIONS gSaveGameOptions[kMaxSaveSlots];
 extern char *gSaveGamePic[10];
 void UpdateSavedInfo(int nSlot);
 void LoadSavedInfo(void);

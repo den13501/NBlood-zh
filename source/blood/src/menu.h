@@ -62,3 +62,10 @@ void SetupMenus(void);
 void UpdateNetworkMenus(void);
 void QuickSaveGame(void);
 void QuickLoadGame(void);
+
+// Autosave (cvar cl_autosave): 0 = off, 1 = level start, 2 = level start + key pickup
+extern int32_t gAutosaveMode;
+extern int gAutosavePending; // slot to autosave at the next safe point, -1 = none
+bool AutosaveAllowed(void);
+void AutosaveGame(int nSlot);
+void UpdateAutosaveMenuItems(void);

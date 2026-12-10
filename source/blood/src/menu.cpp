@@ -104,6 +104,8 @@ char strRestoreGameStrings[][16] =
     "<Empty>",
     "<Empty>",
     "<Empty>",
+    "<Empty>", // autosave: level start
+    "<Empty>", // autosave: key pickup
 };
 
 char restoreGameDifficulty[] = 
@@ -117,6 +119,8 @@ char restoreGameDifficulty[] =
     2,
     2,
     2,
+    2,
+    2, // autosave slots
     2,
 };
 
@@ -326,6 +330,8 @@ CGameMenuItemZEditBitmap itemLoadGame7(NULL, 3, 20, 120, 320, strRestoreGameStri
 CGameMenuItemZEditBitmap itemLoadGame8(NULL, 3, 20, 130, 320, strRestoreGameStrings[7], 16, 1, LoadGame, 7);
 CGameMenuItemZEditBitmap itemLoadGame9(NULL, 3, 20, 140, 320, strRestoreGameStrings[8], 16, 1, LoadGame, 8);
 CGameMenuItemZEditBitmap itemLoadGame10(NULL, 3, 20, 150, 320, strRestoreGameStrings[9], 16, 1, LoadGame, 9);
+CGameMenuItemZEditBitmap itemLoadGameAutoStart(NULL, 3, 20, 165, 320, strRestoreGameStrings[kAutosaveSlotStart], 16, 1, LoadGame, kAutosaveSlotStart);
+CGameMenuItemZEditBitmap itemLoadGameAutoKey(NULL, 3, 20, 175, 320, strRestoreGameStrings[kAutosaveSlotKey], 16, 1, LoadGame, kAutosaveSlotKey);
 CGameMenuItemBitmapLS itemLoadGamePic(NULL, 3, 0, 0, 2518);
 
 CGameMenu menuMultiUserMaps;
@@ -457,6 +463,13 @@ void SetPowerupDuration(CGameMenuItemZBool *);
 void SetShowMapTitle(CGameMenuItemZBool*);
 void SetWeaponSwitch(CGameMenuItemZCycle *pItem);
 void SetEnemyBullets(CGameMenuItemZCycle *pItem);
+void SetAutosaveMode(CGameMenuItemZCycle *pItem);
+
+const char *pzAutosaveStrings[] = {
+    "OFF",
+    "LEVEL START",
+    "START + KEYS"
+};
 
 const char *pzEnemyBulletStrings[] = {
     "HITSCAN",
@@ -483,6 +496,7 @@ CGameMenuItemZCycle itemOptionsGameWeaponSwitch("EQUIP PICKUPS:", 3, 66, 130, 18
 CGameMenuItemZBool itemOptionsGameBoolWeaponsV10X("V1.0x WEAPONS BALANCE:", 3, 66, 140, 180, gWeaponsV10x, SetWeaponsV10X, NULL, NULL);
 CGameMenuItemZBool itemOptionsGameBoolVanillaMode("STRICT VANILLA MODE:", 3, 66, 150, 180, gVanilla, SetVanillaMode, NULL, NULL);
 CGameMenuItemZCycle itemOptionsGameEnemyBullets("ENEMY BULLETS:", 3, 66, 160, 180, 0, SetEnemyBullets, pzEnemyBulletStrings, ARRAY_SSIZE(pzEnemyBulletStrings), 0);
+CGameMenuItemZCycle itemOptionsGameAutosave("AUTOSAVE:", 3, 66, 170, 180, 0, SetAutosaveMode, pzAutosaveStrings, ARRAY_SSIZE(pzAutosaveStrings), 0);
 ///////////////////
 
 CGameMenuItemTitle itemOptionsDisplayTitle("DISPLAY SETUP", 1, 160, 20, 2038);
@@ -1163,6 +1177,8 @@ void SetupLoadGameMenu(void)
     menuLoadGame.Add(&itemLoadGame8, false);
     menuLoadGame.Add(&itemLoadGame9, false);
     menuLoadGame.Add(&itemLoadGame10, false);
+    menuLoadGame.Add(&itemLoadGameAutoStart, false);
+    menuLoadGame.Add(&itemLoadGameAutoKey, false);
     menuLoadGame.Add(&itemLoadGamePic, false);
     itemLoadGamePic.at28 = gMenuPicnum;
     itemLoadGame1.at35 = 0;
@@ -1185,6 +1201,11 @@ void SetupLoadGameMenu(void)
     itemLoadGame8.at2c = &itemLoadGamePic;
     itemLoadGame9.at2c = &itemLoadGamePic;
     itemLoadGame10.at2c = &itemLoadGamePic;
+    itemLoadGameAutoStart.at35 = 0;
+    itemLoadGameAutoKey.at35 = 0;
+    itemLoadGameAutoStart.at2c = &itemLoadGamePic;
+    itemLoadGameAutoKey.at2c = &itemLoadGamePic;
+    UpdateAutosaveMenuItems();
     menuLoadGame.Add(&itemBloodQAV, false);
 }
 
@@ -1300,6 +1321,7 @@ void SetupOptionsMenu(void)
     menuOptionsGame.Add(&itemOptionsGameBoolWeaponsV10X, false);
     menuOptionsGame.Add(&itemOptionsGameBoolVanillaMode, false);
     menuOptionsGame.Add(&itemOptionsGameEnemyBullets, false);
+    menuOptionsGame.Add(&itemOptionsGameAutosave, false);
     /////////////////////
 
     //menuOptionsGame.Add(&itemOptionsGameChainParentalLock, false);
@@ -1317,6 +1339,7 @@ void SetupOptionsMenu(void)
     itemOptionsGameBoolWeaponsV10X.at20 = gWeaponsV10x;
     itemOptionsGameBoolVanillaMode.at20 = gVanilla;
     itemOptionsGameEnemyBullets.m_nFocus = ClipRange(gEnemyBulletProjectiles, 0, kEnemyBulletsMax-1);
+    itemOptionsGameAutosave.m_nFocus = ClipRange(gAutosaveMode, 0, ARRAY_SSIZE(pzAutosaveStrings)-1);
     ///////
 
     menuOptionsDisplay.Add(&itemOptionsDisplayTitle, false);
@@ -1759,6 +1782,12 @@ void SetVanillaMode(CGameMenuItemZBool* pItem)
 void SetEnemyBullets(CGameMenuItemZCycle *pItem)
 {
     gEnemyBulletProjectiles = ClipRange(pItem->m_nFocus, 0, kEnemyBulletsMax-1);
+}
+
+void SetAutosaveMode(CGameMenuItemZCycle *pItem)
+{
+    gAutosaveMode = ClipRange(pItem->m_nFocus, 0, ARRAY_SSIZE(pzAutosaveStrings)-1);
+    UpdateAutosaveMenuItems();
 }
 ////
 
@@ -2773,6 +2802,93 @@ static void UpdateSaveGameItemText(int nSlot)
 short gQuickLoadSlot = -1;
 short gQuickSaveSlot = -1;
 
+static bool IsAutosaveSlot(int nSlot)
+{
+    return nSlot >= kAutosaveSlotStart && nSlot < kMaxSaveSlots;
+}
+
+// File name of a save slot: game00NN.sav for regular slots, gameautosaveN.sav for autosaves.
+static bool GetSaveFileName(char *pzName, int nSlot)
+{
+    if (IsAutosaveSlot(nSlot))
+        return G_ModDirSnprintf(pzName, BMAX_PATH, "gameautosave%d.sav", nSlot - kAutosaveSlotStart) != 0;
+    return G_ModDirSnprintf(pzName, BMAX_PATH, "game00%02d.sav", nSlot) != 0;
+}
+
+// After a manual save, quick load should not keep pointing at an older autosave.
+static void UpdateQuickLoadAfterSave(int nSlot)
+{
+    if (IsAutosaveSlot(gQuickLoadSlot))
+        gQuickLoadSlot = nSlot;
+}
+
+//////////////////////////////////////////////////////////////////////////
+// Autosave (based on NotBlood's autosave feature,
+// https://github.com/clipmove/NotBlood, GPL-2.0, commits 407a2b688,
+// 76b8a275f, 6d6746bc5 and follow-ups; rewritten for NBlood).
+// cvar cl_autosave: 0 = off (default), 1 = at the start of each new level,
+// 2 = level start and whenever a key is picked up.
+// Autosaves use their own files and load menu entries, so manual saves are
+// never overwritten. Single player only, never during demos.
+//////////////////////////////////////////////////////////////////////////
+
+int32_t gAutosaveMode = 0;
+int gAutosavePending = -1;
+
+void UpdateAutosaveMenuItems(void)
+{
+    // keep existing autosaves loadable even after the option was turned off
+    const bool bShowStart = gAutosaveMode > 0 || Bstrcmp(strRestoreGameStrings[kAutosaveSlotStart], "<Empty>");
+    const bool bShowKey = gAutosaveMode > 1 || Bstrcmp(strRestoreGameStrings[kAutosaveSlotKey], "<Empty>");
+    itemLoadGameAutoStart.bEnable = bShowStart;
+    itemLoadGameAutoStart.bNoDraw = !bShowStart;
+    itemLoadGameAutoKey.bEnable = bShowKey;
+    itemLoadGameAutoKey.bNoDraw = !bShowKey;
+}
+
+bool AutosaveAllowed(void)
+{
+    return gAutosaveMode > 0 && gGameStarted && !gDemo.at0 && !gDemo.at1
+        && gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1
+        && gMe && gMe->pXSprite && gMe->pXSprite->health > 0;
+}
+
+void AutosaveGame(int nSlot)
+{
+    char strSaveGameName[BMAX_PATH];
+    if (!IsAutosaveSlot(nSlot) || !AutosaveAllowed())
+        return;
+    if (nSlot == kAutosaveSlotKey && gAutosaveMode < 2)
+        return;
+    if (GetSaveFileName(strSaveGameName, nSlot))
+        return;
+    // slot label: "AUTO:E1M1" / "KEY:E1M1" (translated through zh_tw.txt)
+    char zMap[BMAX_PATH];
+    const char *pzBase = strrchr(gGameOptions.zLevelName, '/');
+    const char *pzBase2 = strrchr(gGameOptions.zLevelName, '\\');
+    if (pzBase2 > pzBase)
+        pzBase = pzBase2;
+    Bstrncpyz(zMap, pzBase ? pzBase + 1 : gGameOptions.zLevelName, sizeof(zMap));
+    char *pzExt = strrchr(zMap, '.');
+    if (pzExt)
+        *pzExt = '\0';
+    Bstrupr(zMap);
+    zMap[10] = '\0';
+    memset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szUserGameName));
+    snprintf(gGameOptions.szUserGameName, 16, "%s:%s", nSlot == kAutosaveSlotStart ? "AUTO" : "KEY", zMap);
+    memset(gGameOptions.szSaveGameName, 0, sizeof(gGameOptions.szSaveGameName));
+    sprintf(gGameOptions.szSaveGameName, "%s", strSaveGameName);
+    gGameOptions.nSaveGameSlot = nSlot;
+    LoadSave::SaveGame(strSaveGameName);
+    gGameOptions.picEntry = gSavedOffset;
+    gSaveGameOptions[nSlot] = gGameOptions;
+    UpdateSavedInfo(nSlot);
+    UpdateAutosaveMenuItems();
+    gQuickLoadSlot = nSlot; // quick load returns to the most recent save
+    if (nSlot == kAutosaveSlotKey)
+        viewSetMessage("Autosaved");
+}
+
 void SaveGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
 {
     char strSaveGameName[BMAX_PATH];
@@ -2800,6 +2916,7 @@ void SaveGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
     gSaveGameOptions[nSlot] = gGameOptions;
     UpdateSavedInfo(nSlot);
     UpdateSaveGameItemText(nSlot);
+    UpdateQuickLoadAfterSave(nSlot);
     gGameMenuMgr.Deactivate();
     viewSetMessage("Game saved");
     viewUpdatePages();
@@ -2829,6 +2946,7 @@ void QuickSaveGame(void)
     gSaveGameOptions[gQuickSaveSlot] = gGameOptions;
     UpdateSavedInfo(gQuickSaveSlot);
     UpdateSaveGameItemText(gQuickSaveSlot);
+    UpdateQuickLoadAfterSave(gQuickSaveSlot);
     gGameMenuMgr.Deactivate();
     viewSetMessage("Game saved");
     viewUpdatePages();
@@ -2841,7 +2959,7 @@ void LoadGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
     int nSlot = pItem->at28;
     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
         return;
-    if (G_ModDirSnprintf(strLoadGameName, BMAX_PATH, "game00%02d.sav", nSlot))
+    if (GetSaveFileName(strLoadGameName, nSlot))
         return;
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
@@ -2863,7 +2981,7 @@ void QuickLoadGame(void)
     char strLoadGameName[BMAX_PATH];
     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
         return;
-    if (G_ModDirSnprintf(strLoadGameName, BMAX_PATH, "game00%02d.sav", gQuickLoadSlot))
+    if (GetSaveFileName(strLoadGameName, gQuickLoadSlot))
         return;
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
