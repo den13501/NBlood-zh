@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "blood.h"
 #include "demo.h"
 #include "config.h"
+#include "fx.h"
 #include "gamemenu.h"
 #include "globals.h"
 #include "loadsave.h"
@@ -465,6 +466,7 @@ void SetWeaponSwitch(CGameMenuItemZCycle *pItem);
 void SetEnemyBullets(CGameMenuItemZCycle *pItem);
 void SetAutosaveMode(CGameMenuItemZCycle *pItem);
 void SetWeaponSelectBar(CGameMenuItemZCycle *pItem);
+void SetDecalFixes(CGameMenuItemZBool *pItem);
 
 const char *pzWeaponSelectStrings[] = {
     "OFF",
@@ -505,6 +507,7 @@ CGameMenuItemZBool itemOptionsGameBoolVanillaMode("STRICT VANILLA MODE:", 3, 66,
 CGameMenuItemZCycle itemOptionsGameEnemyBullets("ENEMY BULLETS:", 3, 66, 160, 180, 0, SetEnemyBullets, pzEnemyBulletStrings, ARRAY_SSIZE(pzEnemyBulletStrings), 0);
 CGameMenuItemZCycle itemOptionsGameAutosave("AUTOSAVE:", 3, 66, 170, 180, 0, SetAutosaveMode, pzAutosaveStrings, ARRAY_SSIZE(pzAutosaveStrings), 0);
 CGameMenuItemZCycle itemOptionsGameWeaponSelect("WEAPON SELECT BAR:", 3, 66, 180, 180, 0, SetWeaponSelectBar, pzWeaponSelectStrings, ARRAY_SSIZE(pzWeaponSelectStrings), 0);
+CGameMenuItemZBool itemOptionsGameDecalFixes("CASING & BLOOD FIXES:", 3, 66, 190, 180, 0, SetDecalFixes, NULL, NULL);
 ///////////////////
 
 CGameMenuItemTitle itemOptionsDisplayTitle("DISPLAY SETUP", 1, 160, 20, 2038);
@@ -1331,6 +1334,7 @@ void SetupOptionsMenu(void)
     menuOptionsGame.Add(&itemOptionsGameEnemyBullets, false);
     menuOptionsGame.Add(&itemOptionsGameAutosave, false);
     menuOptionsGame.Add(&itemOptionsGameWeaponSelect, false);
+    menuOptionsGame.Add(&itemOptionsGameDecalFixes, false);
     /////////////////////
 
     //menuOptionsGame.Add(&itemOptionsGameChainParentalLock, false);
@@ -1350,6 +1354,7 @@ void SetupOptionsMenu(void)
     itemOptionsGameEnemyBullets.m_nFocus = ClipRange(gEnemyBulletProjectiles, 0, kEnemyBulletsMax-1);
     itemOptionsGameAutosave.m_nFocus = ClipRange(gAutosaveMode, 0, ARRAY_SSIZE(pzAutosaveStrings)-1);
     itemOptionsGameWeaponSelect.m_nFocus = ClipRange(gShowWeaponSelect, 0, ARRAY_SSIZE(pzWeaponSelectStrings)-1);
+    itemOptionsGameDecalFixes.at20 = gDecalFixes != 0;
     ///////
 
     menuOptionsDisplay.Add(&itemOptionsDisplayTitle, false);
@@ -1803,6 +1808,11 @@ void SetAutosaveMode(CGameMenuItemZCycle *pItem)
 void SetWeaponSelectBar(CGameMenuItemZCycle *pItem)
 {
     gShowWeaponSelect = ClipRange(pItem->m_nFocus, 0, ARRAY_SSIZE(pzWeaponSelectStrings)-1);
+}
+
+void SetDecalFixes(CGameMenuItemZBool *pItem)
+{
+    gDecalFixes = pItem->at20;
 }
 ////
 

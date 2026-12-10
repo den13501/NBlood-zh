@@ -868,6 +868,8 @@ void TranslateSector(int nSector, int a2, int a3, int a4, int a5, int a6, int a7
     int vbp = interpolate(a8, a11, a3);
     int v14 = vbp - v44;
     int nWall = sector[nSector].wallptr;
+    const bool bDecalFixes = fxDecalFixesActive();
+    bool bIsolatedSector = true; // false when the moving sector looks like part of the surrounding floor (e.g. a moving shadow)
     
     #ifdef NOONE_EXTENSIONS
     // fix Y arg in RotatePoint for reverse (green) moving sprites?
@@ -885,6 +887,11 @@ void TranslateSector(int nSector, int a2, int a3, int a4, int a5, int a6, int a7
             if (vbp)
                 RotatePoint((int*)&x, (int*)&y, vbp, a4, a5);
             DragPoint(nWall, x+vc-a4, y+v8-a5);
+
+            const int nNextSector = wall[nWall].nextsector;
+            if (bDecalFixes && bIsolatedSector && nNextSector >= 0 && nNextSector < numsectors
+                && sector[nSector].floorpicnum == sector[nNextSector].floorpicnum && sector[nSector].floorz == sector[nNextSector].floorz)
+                bIsolatedSector = false;
         }
     }
     else
@@ -929,6 +936,7 @@ void TranslateSector(int nSector, int a2, int a3, int a4, int a5, int a6, int a7
     for (int nSprite = headspritesect[nSector]; nSprite >= 0; nSprite = nextspritesect[nSprite])
     {
         spritetype *pSprite = &sprite[nSprite];
+        bool bSpriteMoved = false;
         // allow to move markers by sector movements in game if flags 1 is added in editor.
         switch (pSprite->statnum) {
             case kStatMarker:
@@ -951,6 +959,7 @@ void TranslateSector(int nSector, int a2, int a3, int a4, int a5, int a6, int a7
             pSprite->ang = (pSprite->ang+v14)&2047;
             pSprite->x = x+vc-a4;
             pSprite->y = y+v8-a5;
+            bSpriteMoved = true;
         }
         else if (sprite[nSprite].cstat&16384)
         {
@@ -960,6 +969,7 @@ void TranslateSector(int nSector, int a2, int a3, int a4, int a5, int a6, int a7
             pSprite->ang = (pSprite->ang-v14)&2047;
             pSprite->x = x-(vc-a4);
             pSprite->y = y-(v8-a5);
+            bSpriteMoved = true;
         }
         else if (pXSector->Drag)
         {
@@ -972,6 +982,38 @@ void TranslateSector(int nSector, int a2, int a3, int a4, int a5, int a6, int a7
                 if (v14)
                     RotatePoint((int*)&pSprite->x, (int*)&pSprite->y, v14, v20, v24);
                 if (VanillaMode()) viewBackupSpriteLoc(nSprite, pSprite);
+                pSprite->ang = (pSprite->ang+v14)&2047;
+                pSprite->x += v28;
+                pSprite->y += v2c;
+                bSpriteMoved = true;
+            }
+        }
+        if (!bSpriteMoved && bDecalFixes && (bAllWalls || pXSector->Drag) && pSprite->statnum == kStatFX) // carry casings/blood splats along
+        {
+            const int nType = pSprite->type;
+            if (nType == FX_51 && bIsolatedSector) // spent casing on the floor
+            {
+                int top, bottom;
+                GetSpriteExtents(pSprite, &top, &bottom);
+                const int floorZ = getflorzofslope(nSector, pSprite->x, pSprite->y);
+                bSpriteMoved = !(pSprite->cstat&CSTAT_SPRITE_ALIGNMENT_MASK) && (floorZ <= bottom);
+            }
+            else if (nType == FX_36 && bIsolatedSector) // floor blood splat
+            {
+                const int floorZ = getflorzofslope(nSector, pSprite->x, pSprite->y);
+                bSpriteMoved = ((pSprite->cstat&CSTAT_SPRITE_ALIGNMENT_FLOOR) != 0) && (pSprite->z == floorZ);
+            }
+            else if (nType == FX_34 || nType == FX_35 || nType == FX_43) // wall blood splat/bullet hole
+            {
+                bSpriteMoved = (pSprite->cstat&CSTAT_SPRITE_ALIGNMENT_WALL) != 0;
+                if (bSpriteMoved) // only when it sits on an outer wall of the moving sector
+                    bSpriteMoved = wall[fxNearestSectorWall(nSector, pSprite)].nextsector == -1;
+            }
+            if (bSpriteMoved)
+            {
+                viewBackupSpriteLoc(nSprite, pSprite);
+                if (v14)
+                    RotatePoint((int*)&pSprite->x, (int*)&pSprite->y, v14, v20, v24);
                 pSprite->ang = (pSprite->ang+v14)&2047;
                 pSprite->x += v28;
                 pSprite->y += v2c;
@@ -1028,6 +1070,7 @@ void ZTranslateSector(int nSector, XSECTOR *pXSector, int a3, int a4)
     int *ptr1 = NULL, *ptr2;
     int dfz = pXSector->onFloorZ - pXSector->offFloorZ;
     int dcz = pXSector->onCeilZ - pXSector->offCeilZ;
+    const bool bDecalFixes = fxDecalFixesActive();
     
     #ifdef NOONE_EXTENSIONS
     // get pointer to sprites near outside walls before translation
@@ -1059,6 +1102,26 @@ void ZTranslateSector(int nSector, XSECTOR *pXSector, int a3, int a4)
             {
                 viewBackupSpriteLoc(nSprite, pSprite);
                 pSprite->z += pSector->floorz-oldZ;
+            }
+            else if (bDecalFixes && pSprite->statnum == kStatFX) // carry blood splats/bullet holes with the floor (elevators)
+            {
+                const int nType = pSprite->type;
+                const int nAlign = pSprite->cstat&CSTAT_SPRITE_ALIGNMENT_MASK;
+                bool bMove = false;
+                if (nType == FX_36) // floor blood splat lying on the floor
+                    bMove = (nAlign&CSTAT_SPRITE_ALIGNMENT_FLOOR) && (pSprite->z == oldZ);
+                else if ((nType == FX_34 || nType == FX_35 || nType == FX_43) && (nAlign&CSTAT_SPRITE_ALIGNMENT_WALL))
+                {
+                    // only elevators (floor and ceiling move together, no sky) and only interior walls
+                    const int nDelta = klabs((pXSector->onFloorZ-pXSector->offFloorZ)-(pXSector->onCeilZ-pXSector->offCeilZ))>>12;
+                    const bool bElevator = (pSector->wallnum > 0) && (pXSector->onCeilZ != pXSector->offCeilZ) && !(pSector->ceilingstat&1) && (nDelta == 0);
+                    bMove = bElevator && (wall[fxNearestSectorWall(nSector, pSprite)].nextsector == -1);
+                }
+                if (bMove)
+                {
+                    viewBackupSpriteLoc(nSprite, pSprite);
+                    pSprite->z += pSector->floorz-oldZ;
+                }
             }
         }
         

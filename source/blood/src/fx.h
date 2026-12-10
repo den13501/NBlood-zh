@@ -102,3 +102,9 @@ void fxSpawnEjectingShell(spritetype *pSprite, int z, int a3, int a4);
 void fxPrecache(void);
 
 extern CFX gFX;
+
+// Casing/blood detail fixes (optional, based on NotBlood's sector behavior
+// mutator). cvar cl_decalfixes: 0 = vanilla (default), 1 = on.
+extern int32_t gDecalFixes;
+bool fxDecalFixesActive(void);
+int fxNearestSectorWall(int nSector, spritetype const *pSprite);

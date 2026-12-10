@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "gameutil.h"
 #include "globals.h"
 #include "levels.h"
+#include "mirrors.h"
 #include "player.h"
 #include "seq.h"
 #include "sfx.h"
@@ -413,7 +414,18 @@ void fxBloodBits(int nSprite) // 14
     int nDist = Random(16)<<4;
     int x = pSprite->x+mulscale28(nDist, Cos(nAngle));
     int y = pSprite->y+mulscale28(nDist, Sin(nAngle));
-    gFX.fxSpawn(FX_48, pSprite->sectnum, x, y, pSprite->z);
+    const bool bDecalFixes = fxDecalFixesActive();
+    int nSector = pSprite->sectnum;
+    if (bDecalFixes) // the random offset may land in another sector: use that sector's floor
+    {
+        if (!FindSector(x, y, pSprite->z, &nSector) || IsRorSector(nSector, OBJ_FLOOR))
+        {
+            gFX.fxFree(nSprite);
+            return;
+        }
+        GetZRangeAtXYZ(x, y, pSprite->z, nSector, &ceilZ, &ceilHit, &floorZ, &floorHit, pSprite->clipdist, CLIPMASK0);
+    }
+    gFX.fxSpawn(FX_48, nSector, x, y, pSprite->z);
     if (pSprite->ang == 1024)
     {
         const int nChannel = 28+(pSprite->index&2);
@@ -423,9 +435,26 @@ void fxBloodBits(int nSprite) // 14
     }
     if (Chance(0x5000))
     {
-        spritetype *pFX = gFX.fxSpawn(FX_36, pSprite->sectnum, x, y, floorZ-64);
+        spritetype *pFX = gFX.fxSpawn(FX_36, nSector, x, y, floorZ-64);
         if (pFX)
+        {
             pFX->ang = nAngle;
+            if (bDecalFixes)
+            {
+                const int nFloorZ = getflorzofslope(pFX->sectnum, pFX->x, pFX->y);
+                if (klabs(pFX->z-nFloorZ) <= (32<<8)) // close to the floor: lie on it and follow its slope
+                {
+                    pFX->z = nFloorZ;
+                    if ((sector[pFX->sectnum].floorstat&2) && (sector[pFX->sectnum].floorheinum != 0))
+                    {
+                        walltype *pWall1 = &wall[sector[pFX->sectnum].wallptr];
+                        walltype *pWall2 = &wall[pWall1->point2];
+                        spriteSetSlope(pFX->index, sector[pFX->sectnum].floorheinum);
+                        pFX->ang = getangle(pWall2->x-pWall1->x, pWall2->y-pWall1->y)+kAng270;
+                    }
+                }
+            }
+        }
     }
     gFX.fxFree(nSprite);
 }
@@ -503,6 +532,13 @@ void sleeveStopBouncing(spritetype* pSprite) {
 
     pSprite->type = FX_51; // static spent casing
     pSprite->xrepeat = pSprite->yrepeat = 10;
+    if (fxDecalFixesActive()) // sit exactly on the floor so moving floors can carry the casing
+    {
+        pSprite->z = 0;
+        int top, bottom;
+        GetSpriteExtents(pSprite, &top, &bottom);
+        pSprite->z = getflorzofslope(pSprite->sectnum, pSprite->x, pSprite->y) - bottom;
+    }
 }
 
 
